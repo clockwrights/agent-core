@@ -207,7 +207,6 @@ test("a real stdio MCP server: boolean annotation hints reach the catalog and re
       enabled: true,
       servers: {
         notes: {
-          transport: "stdio",
           command: process.execPath,
           args: [fileURLToPath(new URL("./fixtures/annotatedMcpServer.mjs", import.meta.url))]
         }
@@ -222,7 +221,8 @@ test("a real stdio MCP server: boolean annotation hints reach the catalog and re
       lookup: { readOnlyHint: true, openWorldHint: false },
       wipe: { destructiveHint: true, idempotentHint: true },
       plain: undefined,
-      odd: undefined
+      odd: undefined,
+      ask: undefined
     });
 
     const definitions = await createMcpToolDefinitions(runtime);
