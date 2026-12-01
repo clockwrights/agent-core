@@ -5,7 +5,7 @@ Reusable agent-loop core for tool-using LLM agents:
 - a generic, retry-aware **tool-agent loop** built on top of [`@maya-ai/tool-agent-runtime`](https://www.npmjs.com/package/@maya-ai/tool-agent-runtime),
 - a **document-style agent loop** that wires state, prompt assembly, optional prompt compaction, and finalisation through a typed adapter,
 - a **tool registry + policy** model with `domain | mcp | memory | system` sources and `read | write | external` risk levels,
-- an **MCP integration** (stdio, SSE, streamable HTTP) that converts MCP catalog tools into agent tools,
+- an **MCP integration** (stdio and Streamable HTTP, protocol revision 2026-07-28 with automatic fallback to 2025 servers) that converts MCP catalog tools into agent tools,
 - **skills**: load `SKILL.md` files from explicit roots and expose them through a single constrained `read_skill` tool,
 - a **memory subsystem** with pluggable `MemoryRuntime`, a built-in markdown-wiki memory runtime, and a markdown-wiki maintenance engine.
 
@@ -17,7 +17,7 @@ The package is domain-neutral. Consumer apps supply the LLM adapter, the domain 
 npm install @maya-ai/agent-loop-core @maya-ai/tool-agent-runtime
 ```
 
-Dependencies pulled in transitively: `@modelcontextprotocol/sdk` (for MCP), `typebox` (for tool schemas).
+Requires Node.js 20 or later. Dependencies pulled in transitively: `@modelcontextprotocol/client` (the MCP TypeScript SDK v2 client), `typebox` (for tool schemas).
 
 ## Public surface (at a glance)
 
@@ -379,12 +379,27 @@ When you are done, call `await disposeAgentRuntimeContext(runtime)` (or rely on 
 
 ## MCP
 
-Supported transports: **stdio**, **SSE**, **streamable-http**.
+A server's config decides how it is reached: `command` (with `args?`, `env?`, `cwd?`) starts a local **stdio** server; `url` (with `headers?`) connects to a remote server over **Streamable HTTP**. HTTP+SSE is not supported (deprecated by the protocol).
+
+```json
+{
+  "enabled": true,
+  "servers": {
+    "files": { "command": "node", "args": ["files-server.js"], "cwd": "/srv/files" },
+    "docs":  { "url": "https://example.com/mcp", "headers": { "Authorization": "Bearer …" } }
+  }
+}
+```
+
+**Protocol revision.** The client negotiates on every connect: it speaks **2026-07-28** with servers that support it and falls back to the 2025 `initialize` handshake with servers that do not, so servers on either revision work. The catalog reports what was negotiated in `servers[name].protocolVersion` (for example `"2026-07-28"` or `"2025-11-25"`). Negotiation costs one probe request per HTTP connect, and on stdio one short-lived extra process for the probe.
+
+**Input requests mid-call.** The client declares no elicitation capability yet. When a server needs input from the user during a tool call (a confirmation, a missing value, a sign-in), the call returns an error result with `MCP_INPUT_REQUIRED_MESSAGE` so the model can tell the user, instead of failing the run.
+
 
 | Function | Purpose |
 |---|---|
 | `normalizeMcpConfig(raw)` | Validate a JSON-shaped MCP config; returns `{ config, diagnostics }`. |
-| `createMcpRuntime({ enabled, config })` | Connect to configured servers; exposes `getCatalog()`, `callTool()`, `dispose()`. `createStdioMcpRuntime` is an older alias of the same function (all transports). |
+| `createMcpRuntime({ enabled, config })` | Connect to configured servers; exposes `getCatalog()`, `callTool()` (returns `McpCallToolResult`: `{ content, structuredContent?, isError? }`), `dispose()`. |
 | `createMcpToolDefinitions(runtime)` | Turn the runtime catalog into `RegisteredTool[]` (source `mcp`, risk `external`, plus `mcpServer` and the tool's annotation hints). |
 | `createMcpRegistryPreview({...})` | Dev/test helper that lists registered + policy-resolved tools. |
 | `buildMcpAgentToolName(server, tool)` | The deterministic naming function. |
@@ -392,6 +407,21 @@ Supported transports: **stdio**, **SSE**, **streamable-http**.
 MCP tool names are normalised as `mcp__<server>__<tool>` with non-alphanumeric characters replaced by underscores. Example: server `file-system.local`, tool `read/file` → `mcp__file_system_local__read_file`. Duplicates are disambiguated with a `_2`, `_3`, … suffix.
 
 Per-server connect / list / call timeouts default to 30s / 30s / 60s and can be overridden via `connectionTimeoutMs` on a server config.
+
+### Changes in 0.2.0 (breaking)
+
+| Before (0.1.x) | Now |
+|---|---|
+| `transport: "sse" \| "streamable-http"` on HTTP servers, SSE by default | no `transport` field: `url` means Streamable HTTP; HTTP+SSE removed |
+| `transport: "stdio"` on stdio servers | no `transport` field: `command` means stdio |
+| `workingDirectory` | `cwd` |
+| `createStdioMcpRuntime`, `StdioMcpRuntime` | `createMcpRuntime`, `McpRuntime` |
+| `callTool()` returned the SDK's `CallToolResult`; `inputSchema` was the SDK's type | `McpCallToolResult`; `McpToolInputSchema` |
+| `McpHttpTransport` | removed (`McpTransport` is `"stdio" \| "streamable-http"`, reported in the catalog) |
+| always the 2025 handshake | negotiated (2026-07-28 when the server supports it) |
+| `@modelcontextprotocol/sdk` v1, Node 18+ | `@modelcontextprotocol/client` v2, Node 20+ |
+
+A config that still sets `transport` or `workingDirectory` gets an **error** diagnostic naming the replacement, and that server is skipped.
 
 ## Skills
 
@@ -660,7 +690,7 @@ Types not shown elsewhere in this README, by area:
 - **Registry:** `ToolMetadata` (`{ source, risk, maxResultChars?, deferred?, mcpServer?, annotations? }`), `ToolAnnotations` (the four MCP boolean hints) and `ResolveToolsOptions` (`{ resultLimits?, executionModeFromRisk? }`).
 - **Approval policy:** `ToolApprovalAction` (`"allow" | "ask" | "deny"`), `ToolApprovalRule` (the `data.rule` values of "ask" decisions) and `EffectiveRiskOptions` (`{ trustReadOnlyHints? }`).
 - **Result limits and clearing:** `ToolResultLimitOptions` (`{ maxChars, store? }`), `ToolOutputStoreOptions` (`{ maxEntries? }`), `ToolResultTruncation` (the `truncation` details of a cut result), `ReadToolOutputDetails` (details of `read_tool_output`), `ToolResultClearingOptions` (options of `createToolResultClearing`) and `ToolSearchOptions` (`{ deferred?, defaultLimit? }`).
-- **MCP:** config types `McpServerConfig` = `McpStdioServerConfig` (`{ transport: "stdio", command, args?, env?, cwd?, connectionTimeoutMs? }`) | `McpHttpServerConfig` (`{ transport, url, headers?, connectionTimeoutMs? }`); `McpTransport` and `McpHttpTransport` (`"sse" | "streamable-http"`); `NormalizeMcpConfigResult` (`{ config, diagnostics }`); `McpDiagnostic` / `McpDiagnosticLevel`; runtime types `McpRuntimeOptions`, `McpToolCatalog`, `McpServerCatalogEntry`, `McpToolCatalogEntry` (with `annotations?`); `McpToolDefinitionOptions` (`{ defer? }`), `McpToolDetails` (details of MCP tool results: server, tool, status, `structuredContent?`) and `McpRegistryPreviewTool`.
+- **MCP:** config types `McpServerConfig` = `McpStdioServerConfig` (`{ command, args?, env?, cwd?, connectionTimeoutMs? }`) | `McpHttpServerConfig` (`{ url, headers?, connectionTimeoutMs? }`); `McpTransport` (`"stdio" | "streamable-http"`); result and schema types `McpCallToolResult`, `McpContentBlock` (`{ type, … }`) and `McpToolInputSchema`; `NormalizeMcpConfigResult` (`{ config, diagnostics }`); `McpDiagnostic` / `McpDiagnosticLevel`; runtime types `McpRuntimeOptions`, `McpToolCatalog`, `McpServerCatalogEntry` (with `protocolVersion?`), `McpToolCatalogEntry` (with `annotations?`); `McpToolDefinitionOptions` (`{ defer? }`), `McpToolDetails` (details of MCP tool results: server, tool, status, `structuredContent?`) and `McpRegistryPreviewTool`.
 - **Memory:** `MemoryConfig` (input of `createMemoryRuntimeContext`), `MemoryPromptInput` (`{ availableTools }`), `MemorySourceFilter` (a `MemorySource` or `"all"`), tool details `MemorySearchDetails` and `MemoryGetDetails`, provenance types `MemoryOrigin` (`"trusted" | "untrusted" | "unverified"`) and `MemoryProvenanceSource` (`{ session?, actor?, origin? }`), and pinned memory types `PinnedMemoryOptions` and `PinnedMemoryOmission` (`{ path, reason, chars? }`).
 - **Markdown wiki:** `MarkdownWikiMemoryRuntimeConfig` (input of `createMarkdownWikiMemoryRuntime`), `MarkdownWikiIndexRenderOptions` (`{ title?, subtitle?, selfPath?, metadataLabels? }`), `MarkdownWikiIssue` (one lint finding), `MarkdownWikiLogEntry`, `MarkdownWikiRelationship` (one edge), `MarkdownWikiSyncOptions` (`{ log?, relationships? }`), `MarkdownWikiMaintenanceToolOptions` / `WikiMaintenanceToolDetails`, and `MarkdownWikiWriteToolOptions` / `WikiWriteToolDetails` for the page-writing tools.
 - **Skills:** `SkillConfig` (the skills config fields), `LoadSkillsResult` (`{ skills, diagnostics }`), `SkillDiagnostic`, `FormatSkillsPromptOptions` (`{ maxPromptChars?, readToolName?, fileToolName? }`), `SkillToolOptions` (`{ fileAccess?, maxResourceBytes? }`), `ReadSkillFileToolOptions`, and tool details `ReadSkillDetails` and `ReadSkillFileDetails`.

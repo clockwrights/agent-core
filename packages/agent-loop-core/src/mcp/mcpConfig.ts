@@ -1,5 +1,5 @@
-export type McpHttpTransport = "sse" | "streamable-http";
-export type McpTransport = "stdio" | McpHttpTransport;
+/** How a server is reached; follows from its config (`command` → stdio, `url` → Streamable HTTP). */
+export type McpTransport = "stdio" | "streamable-http";
 export type McpDiagnosticLevel = "info" | "warning" | "error";
 
 export type McpDiagnostic = {
@@ -8,8 +8,8 @@ export type McpDiagnostic = {
   serverName?: string;
 };
 
+/** A local server started as a child process, spoken to over stdin/stdout. */
 export type McpStdioServerConfig = {
-  transport: "stdio";
   command: string;
   args?: string[];
   env?: Record<string, string>;
@@ -17,8 +17,8 @@ export type McpStdioServerConfig = {
   connectionTimeoutMs?: number;
 };
 
+/** A remote server spoken to over Streamable HTTP. */
 export type McpHttpServerConfig = {
-  transport: McpHttpTransport;
   url: string;
   headers?: Record<string, string>;
   connectionTimeoutMs?: number;
@@ -41,7 +41,12 @@ const defaultMcpConfig: McpConfig = {
   servers: {}
 };
 
-const supportedHttpTransports = new Set<string>(["sse", "streamable-http"]);
+/** Config keys that no longer exist, with what replaces them. */
+const removedServerKeys: Record<string, string> = {
+  transport:
+    "`transport` is no longer a config field: an entry with `command` uses stdio and an entry with `url` uses Streamable HTTP (HTTP+SSE is not supported)",
+  workingDirectory: "`workingDirectory` is no longer a config field; use `cwd`"
+};
 const serverNamePattern = /^[A-Za-z0-9_.-]+$/;
 
 export function normalizeMcpConfig(raw: unknown): NormalizeMcpConfigResult {
@@ -121,6 +126,13 @@ function normalizeMcpServer(serverName: string, rawServer: unknown, diagnostics:
     return undefined;
   }
 
+  for (const [key, replacement] of Object.entries(removedServerKeys)) {
+    if (rawServer[key] !== undefined) {
+      diagnostics.push({ level: "error", serverName, message: `${replacement}; server skipped.` });
+      return undefined;
+    }
+  }
+
   const command = normalizeOptionalString(rawServer.command);
   const url = normalizeOptionalString(rawServer.url);
   const hasCommand = Boolean(command);
@@ -157,19 +169,9 @@ function normalizeStdioServer(
   command: string,
   diagnostics: McpDiagnostic[]
 ): McpStdioServerConfig | undefined {
-  const transport = normalizeOptionalString(rawServer.transport);
-  if (transport && transport !== "stdio") {
-    diagnostics.push({
-      level: "error",
-      serverName,
-      message: `MCP stdio server has unsupported transport "${transport}"; server skipped.`
-    });
-    return undefined;
-  }
-
   const args = normalizeStringArray(serverName, rawServer.args, "args", diagnostics);
   const env = normalizeStringRecord(serverName, rawServer.env, "env", diagnostics);
-  const cwd = normalizeOptionalString(rawServer.cwd ?? rawServer.workingDirectory);
+  const cwd = normalizeOptionalString(rawServer.cwd);
   const connectionTimeoutMs =
     rawServer.connectionTimeoutMs === undefined
       ? undefined
@@ -183,10 +185,7 @@ function normalizeStdioServer(
     return undefined;
   }
 
-  const config: McpStdioServerConfig = {
-    transport: "stdio",
-    command
-  };
+  const config: McpStdioServerConfig = { command };
   if (args.length) config.args = args;
   if (Object.keys(env).length) config.env = env;
   if (cwd) config.cwd = cwd;
@@ -209,16 +208,6 @@ function normalizeHttpServer(
     return undefined;
   }
 
-  const transport = normalizeOptionalString(rawServer.transport) ?? "sse";
-  if (!supportedHttpTransports.has(transport)) {
-    diagnostics.push({
-      level: "error",
-      serverName,
-      message: `MCP HTTP server has unsupported transport "${transport}"; server skipped.`
-    });
-    return undefined;
-  }
-
   const headers = normalizeStringRecord(serverName, rawServer.headers, "headers", diagnostics);
   const connectionTimeoutMs =
     rawServer.connectionTimeoutMs === undefined
@@ -229,10 +218,7 @@ function normalizeHttpServer(
     return undefined;
   }
 
-  const config: McpHttpServerConfig = {
-    transport: transport as McpHttpTransport,
-    url
-  };
+  const config: McpHttpServerConfig = { url };
   if (Object.keys(headers).length) config.headers = headers;
   if (connectionTimeoutMs !== undefined) config.connectionTimeoutMs = connectionTimeoutMs;
   return config;

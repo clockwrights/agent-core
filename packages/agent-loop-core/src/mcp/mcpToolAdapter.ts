@@ -1,8 +1,7 @@
 import type { AgentTool, AgentToolResult } from "@maya-ai/tool-agent-runtime";
 import type { TSchema } from "typebox";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { RegisteredTool } from "../toolRegistry.js";
-import type { McpRuntime, McpToolCatalogEntry } from "./mcpRuntime.js";
+import type { McpCallToolResult, McpRuntime, McpToolCatalogEntry } from "./mcpRuntime.js";
 
 export interface McpToolDetails {
   mcpServer: string;
@@ -81,7 +80,7 @@ function sanitizeToolNamePart(value: string): string {
     .toLowerCase();
 }
 
-function toAgentToolResult(entry: McpToolCatalogEntry, result: CallToolResult): AgentToolResult<McpToolDetails> {
+function toAgentToolResult(entry: McpToolCatalogEntry, result: McpCallToolResult): AgentToolResult<McpToolDetails> {
   const content = normalizeMcpContent(result);
   const details: McpToolDetails = {
     mcpServer: entry.serverName,
@@ -94,13 +93,13 @@ function toAgentToolResult(entry: McpToolCatalogEntry, result: CallToolResult): 
   return { content, details };
 }
 
-function normalizeMcpContent(result: CallToolResult): AgentToolResult<McpToolDetails>["content"] {
+function normalizeMcpContent(result: McpCallToolResult): AgentToolResult<McpToolDetails>["content"] {
   const content: AgentToolResult<McpToolDetails>["content"] = [];
   if (Array.isArray(result.content)) {
     for (const item of result.content) {
-      if (item.type === "text") {
+      if (item.type === "text" && typeof item.text === "string") {
         content.push({ type: "text", text: item.text });
-      } else if (item.type === "image") {
+      } else if (item.type === "image" && typeof item.data === "string" && typeof item.mimeType === "string") {
         content.push({ type: "image", data: item.data, mimeType: item.mimeType });
       } else {
         content.push({ type: "text", text: JSON.stringify(item, null, 2) });

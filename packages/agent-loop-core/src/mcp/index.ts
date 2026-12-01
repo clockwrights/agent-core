@@ -5,7 +5,6 @@ export type {
   McpConfig,
   McpDiagnostic,
   McpDiagnosticLevel,
-  McpHttpTransport,
   McpHttpServerConfig,
   NormalizeMcpConfigResult,
   McpServerConfig,
@@ -20,16 +19,18 @@ export type {
   McpRegistryPreviewTool
 } from "./mcpRegistryPreview.js";
 export {
-  createMcpRuntime,
-  createStdioMcpRuntime
+  MCP_INPUT_REQUIRED_MESSAGE,
+  createMcpRuntime
 } from "./mcpRuntime.js";
 export type {
+  McpCallToolResult,
+  McpContentBlock,
   McpRuntime,
   McpRuntimeOptions,
   McpServerCatalogEntry,
   McpToolCatalog,
   McpToolCatalogEntry,
-  StdioMcpRuntime
+  McpToolInputSchema
 } from "./mcpRuntime.js";
 export {
   buildMcpAgentToolName,

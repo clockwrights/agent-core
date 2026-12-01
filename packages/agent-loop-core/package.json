@@ -24,10 +24,11 @@
   },
   "dependencies": {
     "@maya-ai/tool-agent-runtime": "^0.1.0",
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/client": "^2.4.0",
     "typebox": "^1.1.24"
   },
   "devDependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
     "@types/node": "^22.19.17",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
@@ -44,5 +45,8 @@
     "memory",
     "skills",
     "ai"
-  ]
+  ],
+  "engines": {
+    "node": ">=20"
+  }
 }
