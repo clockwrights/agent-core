@@ -1,5 +1,5 @@
 {
-  "name": "maya-ai-monorepo",
+  "name": "agent-core-monorepo",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,7 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build -w @maya-ai/tool-agent-runtime && npm run build -w @maya-ai/agent-loop-core && npm run build -w @maya-ai/agent-loop-orchestration && npm run build -w @maya-ai/document-pipeline && npm run build -w @maya-ai/document-policies && npm run build -w @maya-ai/llm-profiles",
+    "build": "npm run build -w @clockwrights/tool-agent-runtime && npm run build -w @clockwrights/agent-loop-core && npm run build -w @clockwrights/agent-loop-orchestration && npm run build -w @clockwrights/document-pipeline && npm run build -w @clockwrights/document-policies && npm run build -w @clockwrights/llm-profiles",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "publish:all": "npm publish --workspaces --access public"

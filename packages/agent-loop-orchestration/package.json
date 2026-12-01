@@ -1,5 +1,5 @@
 {
-  "name": "@maya-ai/agent-loop-orchestration",
+  "name": "@clockwrights/agent-loop-orchestration",
   "version": "0.2.0",
   "description": "Multi-agent orchestration: a parent run delegates bounded subtasks to child runs through delegate_task / delegate_tasks. Sequential and parallel fan-out, depth = 1, blocking-inline.",
   "type": "module",
@@ -24,8 +24,8 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@maya-ai/agent-loop-core": "^0.2.0",
-    "@maya-ai/tool-agent-runtime": "^0.2.0",
+    "@clockwrights/agent-loop-core": "^0.2.0",
+    "@clockwrights/tool-agent-runtime": "^0.2.0",
     "typebox": "^1.1.24",
     "uuid": "^14.0.0"
   },

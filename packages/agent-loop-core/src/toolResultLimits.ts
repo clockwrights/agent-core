@@ -1,4 +1,4 @@
-import type { AgentTool, AgentToolResult } from "@maya-ai/tool-agent-runtime";
+import type { AgentTool, AgentToolResult } from "@clockwrights/tool-agent-runtime";
 import { Type, type TSchema } from "typebox";
 
 // Core boundary: domain-neutral. Caps how much tool output reaches the model

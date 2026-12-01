@@ -1,4 +1,4 @@
-import type { AgentEvent, AgentTool } from "@maya-ai/tool-agent-runtime";
+import type { AgentEvent, AgentTool } from "@clockwrights/tool-agent-runtime";
 import type { ToolAgentInput, ToolAgentLimits, ToolAgentOutput, ToolLlmAdapter } from "./toolAgentTypes.js";
 
 // Core boundary: keep this module domain-neutral. App-specific prompts, files,

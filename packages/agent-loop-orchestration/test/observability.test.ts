@@ -22,13 +22,13 @@ import {
   type ChildRunRequest,
   type ChildRunResultEnvelope,
   type OrchestratorPhase
-} from "@maya-ai/agent-loop-orchestration";
+} from "@clockwrights/agent-loop-orchestration";
 
 import type {
   ToolAgentInput,
   ToolAgentOutput,
   ToolLlmAdapter
-} from "@maya-ai/agent-loop-core";
+} from "@clockwrights/agent-loop-core";
 
 // ---------------------------------------------------------------------------
 // Fixtures

@@ -3,7 +3,7 @@ import {
   type AgentEvent,
   type AgentMessage,
   type ToolAgentRunInput
-} from "@maya-ai/tool-agent-runtime";
+} from "@clockwrights/tool-agent-runtime";
 import type {
   ToolAgentInput,
   ToolAgentLimits,

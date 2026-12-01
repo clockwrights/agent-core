@@ -16,16 +16,16 @@ import {
   type ChildRunRequest,
   type ChildRunResultEnvelope,
   type DelegateTasksResultPayload
-} from "@maya-ai/agent-loop-orchestration";
+} from "@clockwrights/agent-loop-orchestration";
 import {
   createRuntimeToolLlmAdapter,
   emptyAgentRuntimeContext,
   type ToolAgentInput,
   type ToolAgentOutput,
   type ToolLlmAdapter
-} from "@maya-ai/agent-loop-core";
-import type { AgentTool } from "@maya-ai/tool-agent-runtime";
-import { createReplayModel, replyText, replyToolCalls } from "@maya-ai/tool-agent-runtime/testing";
+} from "@clockwrights/agent-loop-core";
+import type { AgentTool } from "@clockwrights/tool-agent-runtime";
+import { createReplayModel, replyText, replyToolCalls } from "@clockwrights/tool-agent-runtime/testing";
 
 // ---------------------------------------------------------------------------
 // Fixtures

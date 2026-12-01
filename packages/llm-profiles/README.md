@@ -1,4 +1,4 @@
-# @maya-ai/llm-profiles
+# @clockwrights/llm-profiles
 
 Multi-LLM routing made reusable. Defines the profile config schema, a file-and-env loader with `${ENV_VAR}` interpolation, component-id resolution, and a generic memoising router. Provider construction and failover wrapping are supplied by the consumer app — the package is provider-agnostic.
 
@@ -7,7 +7,7 @@ Zero runtime dependencies beyond Node built-ins (`node:fs`, `node:path`).
 ## Install
 
 ```bash
-npm install @maya-ai/llm-profiles
+npm install @clockwrights/llm-profiles
 ```
 
 ---
@@ -36,7 +36,7 @@ import {
   type LlmProfile,
   type LlmRoutingConfig,
   type LlmRouter,
-} from "@maya-ai/llm-profiles";
+} from "@clockwrights/llm-profiles";
 ```
 
 ### Types
@@ -235,7 +235,7 @@ Provider construction is memoised per profile name, so multiple components point
 Most apps write the same wrapper, so the package ships dependency-free helpers that work on plain async functions — wrap the one method that calls the model:
 
 ```ts
-import { createFailover, createLoadBalancer, createLlmRouter } from "@maya-ai/llm-profiles";
+import { createFailover, createLoadBalancer, createLlmRouter } from "@clockwrights/llm-profiles";
 
 type Generate = (req: Request) => Promise<Response>;
 

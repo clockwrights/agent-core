@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { AgentTool } from "@maya-ai/tool-agent-runtime";
+import type { AgentTool } from "@clockwrights/tool-agent-runtime";
 import { Type } from "typebox";
 import type { SkillEntry } from "./skillTypes.js";
 

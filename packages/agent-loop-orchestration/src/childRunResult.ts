@@ -9,7 +9,7 @@
  * generic `ToolAgentOutput.text`; no consumer-specific fields are read.
  */
 
-import type { ToolAgentOutput } from "@maya-ai/agent-loop-core";
+import type { ToolAgentOutput } from "@clockwrights/agent-loop-core";
 import {
   ChildRunCancelledError,
   ChildRunTimeoutError,

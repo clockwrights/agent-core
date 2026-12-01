@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Type } from "typebox";
-import type { AgentTool, AgentToolResult } from "@maya-ai/tool-agent-runtime";
+import type { AgentTool, AgentToolResult } from "@clockwrights/tool-agent-runtime";
 import {
   ToolRegistry,
   createReadToolOutputTool,

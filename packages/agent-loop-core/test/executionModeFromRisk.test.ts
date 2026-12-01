@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Type } from "typebox";
-import { runToolAgent, type AgentTool } from "@maya-ai/tool-agent-runtime";
-import { collectEvents, createReplayModel, replyText, replyToolCalls } from "@maya-ai/tool-agent-runtime/testing";
+import { runToolAgent, type AgentTool } from "@clockwrights/tool-agent-runtime";
+import { collectEvents, createReplayModel, replyText, replyToolCalls } from "@clockwrights/tool-agent-runtime/testing";
 import { ToolRegistry, executionModeForRisk, type ToolRisk } from "../src/index.js";
 
 const params = Type.Object({});

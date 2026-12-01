@@ -15,7 +15,7 @@
  * tool name, no consumer-app imports.
  */
 
-import type { AgentTool, ToolExecutionContext } from "@maya-ai/tool-agent-runtime";
+import type { AgentTool, ToolExecutionContext } from "@clockwrights/tool-agent-runtime";
 import { Type, type Static } from "typebox";
 import { v4 as uuid } from "uuid";
 
@@ -29,9 +29,9 @@ import {
   type OrchestrationPolicy
 } from "./orchestrationPolicy.js";
 import type { ChildRunRegistry } from "./childRunRegistry.js";
-import type { AgentRuntimeContext } from "@maya-ai/agent-loop-core";
-import type { RegisteredTool } from "@maya-ai/agent-loop-core";
-import type { ToolLlmAdapter } from "@maya-ai/agent-loop-core";
+import type { AgentRuntimeContext } from "@clockwrights/agent-loop-core";
+import type { RegisteredTool } from "@clockwrights/agent-loop-core";
+import type { ToolLlmAdapter } from "@clockwrights/agent-loop-core";
 import type { PresetOverrides } from "./orchestrationPolicy.js";
 import type {
   ChildRunRequest,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createReplayModel, replyText } from "@maya-ai/tool-agent-runtime/testing";
+import { createReplayModel, replyText } from "@clockwrights/tool-agent-runtime/testing";
 import {
   collectPinnedMemory,
   createRuntimeToolLlmAdapter,

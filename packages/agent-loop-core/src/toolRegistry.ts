@@ -1,4 +1,4 @@
-import type { AgentTool } from "@maya-ai/tool-agent-runtime";
+import type { AgentTool } from "@clockwrights/tool-agent-runtime";
 import { limitToolResult, type ToolOutputStore } from "./toolResultLimits.js";
 
 export type ToolSource = "domain" | "mcp" | "memory" | "system";

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// @maya-ai/document-pipeline — public barrel.
+// @clockwrights/document-pipeline — public barrel.
 // ---------------------------------------------------------------------------
 
 export * from "./pipeline.js";

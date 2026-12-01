@@ -1,4 +1,4 @@
-import type { AgentTool, AgentToolResult } from "@maya-ai/tool-agent-runtime";
+import type { AgentTool, AgentToolResult } from "@clockwrights/tool-agent-runtime";
 import { Type } from "typebox";
 import type { RegisteredTool } from "../toolRegistry.js";
 import { UNTRUSTED_MEMORY_LABEL } from "./provenance.js";

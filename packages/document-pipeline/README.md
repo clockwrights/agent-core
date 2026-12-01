@@ -1,4 +1,4 @@
-# @maya-ai/document-pipeline
+# @clockwrights/document-pipeline
 
 App-agnostic pipeline that ingests files (PDF, images, Office docs, ZIP archives, plain text) and produces a normalised analysis package: per-file records, per-unit text and rendered images, document segmentation, three-tier classification with field extraction, and an optional continuation handler that produces task-specific output.
 
@@ -7,7 +7,7 @@ The pipeline is provider-neutral. The LLM, the OCR engine, the policy registry, 
 ## Install
 
 ```bash
-npm install @maya-ai/document-pipeline
+npm install @clockwrights/document-pipeline
 ```
 
 **Requires Node.js 22 or newer** (the `file-type` dependency used for MIME sniffing needs it).
@@ -38,7 +38,7 @@ import {
   type DocumentPipelineRequest,
   type DocumentPipelineResult,
   type DocumentPipelineDeps,
-} from "@maya-ai/document-pipeline";
+} from "@clockwrights/document-pipeline";
 
 const result: DocumentPipelineResult = await runDocumentPipeline(request, deps);
 ```
@@ -228,7 +228,7 @@ When no policy is provided, the prompts run in **open-vocabulary mode** — the 
 
 Audit trail: every `AnalysisPackage` records the governing policy as `policyRef: { name, version, contentHash }` (also when the pipeline aborts at ingest, so the log shows which policy was requested), and the continuation prompt cites it as `name@version#contentHash`. `policyRef` is `null` in open-vocabulary mode or when the named policy is not registered.
 
-For loading policy bodies from external files (manifest + Markdown bodies), see the sibling package [`@maya-ai/document-policies`](https://www.npmjs.com/package/@maya-ai/document-policies). It emits a plain `LoadedPolicy[]`; the consumer app glues those into a `DocumentPolicyRegistry`.
+For loading policy bodies from external files (manifest + Markdown bodies), see the sibling package [`@clockwrights/document-policies`](https://www.npmjs.com/package/@clockwrights/document-policies). It emits a plain `LoadedPolicy[]`; the consumer app glues those into a `DocumentPolicyRegistry`.
 
 ---
 
@@ -328,9 +328,9 @@ if (analysisPackage.review?.required) queueForReview(analysisPackage.review.reas
 
 The pipeline has zero opinion about HTTP, authentication, persistence, multi-tenancy, or job queues. A typical wiring:
 
-1. Build a `PipelineLlmAdapter` that wraps your concrete LLM provider (e.g. one built from [`@maya-ai/llm-profiles`](https://www.npmjs.com/package/@maya-ai/llm-profiles)).
+1. Build a `PipelineLlmAdapter` that wraps your concrete LLM provider (e.g. one built from [`@clockwrights/llm-profiles`](https://www.npmjs.com/package/@clockwrights/llm-profiles)).
 2. Optionally build an `OCRPlugin` for image / scanned-PDF text recovery.
-3. Optionally build a `DocumentPolicyRegistry` and (re)load policy bodies from disk using [`@maya-ai/document-policies`](https://www.npmjs.com/package/@maya-ai/document-policies).
+3. Optionally build a `DocumentPolicyRegistry` and (re)load policy bodies from disk using [`@clockwrights/document-policies`](https://www.npmjs.com/package/@clockwrights/document-policies).
 4. In your route handler, read the raw upload, construct a `DocumentPipelineRequest`, and call `runDocumentPipeline(request, deps)`.
 5. Persist or return `result.analysisPackage` and `result.continuationResult` (when present).
 

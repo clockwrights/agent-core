@@ -9,7 +9,7 @@
  * all three are configuration concerns for the orchestrator.
  */
 
-import { defaultToolPolicy, type ToolPolicy } from "@maya-ai/agent-loop-core";
+import { defaultToolPolicy, type ToolPolicy } from "@clockwrights/agent-loop-core";
 import type { ChildContextMode, ChildThinkingLevel } from "./orchestrationTypes.js";
 
 // ---------------------------------------------------------------------------

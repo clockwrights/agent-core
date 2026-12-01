@@ -16,7 +16,7 @@ import {
   loadPolicies,
   loadPoliciesManifest,
 } from "../src/index.js";
-import { DocumentPolicyRegistry } from "@maya-ai/document-pipeline";
+import { DocumentPolicyRegistry } from "@clockwrights/document-pipeline";
 
 // ---------------------------------------------------------------------------
 // Helpers

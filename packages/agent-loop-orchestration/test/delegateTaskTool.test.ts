@@ -11,14 +11,14 @@ import {
   type DelegateTaskInput,
   type DelegateTaskToolResult,
   type DelegateToolContext
-} from "@maya-ai/agent-loop-orchestration";
+} from "@clockwrights/agent-loop-orchestration";
 
-import type { AgentRuntimeContext } from "@maya-ai/agent-loop-core";
+import type { AgentRuntimeContext } from "@clockwrights/agent-loop-core";
 import type {
   ToolAgentInput,
   ToolAgentOutput,
   ToolLlmAdapter
-} from "@maya-ai/agent-loop-core";
+} from "@clockwrights/agent-loop-core";
 
 // ---------------------------------------------------------------------------
 // Fixtures

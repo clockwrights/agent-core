@@ -1,4 +1,4 @@
-import type { AgentMessage } from "@maya-ai/tool-agent-runtime";
+import type { AgentMessage } from "@clockwrights/tool-agent-runtime";
 import { memoryPageBody, readMemoryProvenance } from "./provenance.js";
 
 // Core boundary: domain-neutral. The always-loaded memory tier: a few pinned

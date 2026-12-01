@@ -4,11 +4,12 @@
 
 ### Breaking changes
 
+- **New package name:** `@clockwrights/agent-loop-core` (previously `@maya-ai/agent-loop-core`, which is no longer on npm). Update your dependencies and imports.
 - **MCP client on `@modelcontextprotocol/client` v2.** The v1 SDK is no longer a dependency. Requires Node.js 20 or later (`engines`).
 - **MCP config:** a server's shape decides its transport. `command` starts a stdio server and `url` connects over Streamable HTTP. The `transport` field and HTTP+SSE are removed, and so is `workingDirectory` (use `cwd`). A config that still sets either key gets an error diagnostic naming the replacement, and that server is skipped.
 - **MCP API:** `createStdioMcpRuntime` / `StdioMcpRuntime` are removed; use `createMcpRuntime` / `McpRuntime`. `McpHttpTransport` is removed. `callTool()` returns agent-core's `McpCallToolResult`, and catalog input schemas are `McpToolInputSchema`, instead of SDK types.
 - **Turn cap:** the reference adapter `createRuntimeToolLlmAdapter` caps runs at 50 model calls unless configured otherwise (`DEFAULT_ADAPTER_MAX_TURNS`).
-- Requires `@maya-ai/tool-agent-runtime` ^0.2.0.
+- Requires `@clockwrights/tool-agent-runtime` ^0.2.0.
 
 ### Added
 

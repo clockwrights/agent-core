@@ -12,8 +12,8 @@ import {
   createInMemoryChildRunRegistry,
   delegateTaskParameters,
   runOrchestrator
-} from "@maya-ai/agent-loop-orchestration";
-import type { ToolAgentInput, ToolLlmAdapter } from "@maya-ai/agent-loop-core";
+} from "@clockwrights/agent-loop-orchestration";
+import type { ToolAgentInput, ToolLlmAdapter } from "@clockwrights/agent-loop-core";
 
 test("guidance covers effort scaling, the five-part brief and partial results", () => {
   const text = buildDelegationGuidance();

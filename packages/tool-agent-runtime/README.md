@@ -1,4 +1,4 @@
-# @maya-ai/tool-agent-runtime
+# @clockwrights/tool-agent-runtime
 
 Lightweight, domain-neutral runtime for tool-calling LLM agents.
 
@@ -9,12 +9,12 @@ Built on top of [`@earendil-works/pi-ai`](https://www.npmjs.com/package/@earendi
 - a structured `AgentEvent` stream you can pipe straight into a UI or trace,
 - cooperative cancellation via `AbortSignal` through both model streaming and tool execution.
 
-It is the foundation that the rest of the `@maya-ai/*` packages build on, but it has no opinion about your domain — you supply the model, the prompt, and the tools.
+It is the foundation that the rest of the `@clockwrights/*` packages build on, but it has no opinion about your domain — you supply the model, the prompt, and the tools.
 
 ## Install
 
 ```bash
-npm install @maya-ai/tool-agent-runtime
+npm install @clockwrights/tool-agent-runtime
 ```
 
 Peer/dependency: `@earendil-works/pi-ai` is a runtime dependency and supplies the underlying `Model`, `Tool`, and streaming primitives.
@@ -22,7 +22,7 @@ Peer/dependency: `@earendil-works/pi-ai` is a runtime dependency and supplies th
 ## Quick start
 
 ```ts
-import { runToolAgent, type AgentTool } from "@maya-ai/tool-agent-runtime";
+import { runToolAgent, type AgentTool } from "@clockwrights/tool-agent-runtime";
 import { Type } from "typebox";
 // Pick a Model<...> from @earendil-works/pi-ai (any provider it supports).
 import { someModel } from "./model.js";
@@ -94,7 +94,7 @@ import {
   DEFAULT_MAX_SUMMARY_TOKENS,
   type CompactionOptions,
   type CompactionRecord,
-} from "@maya-ai/tool-agent-runtime";
+} from "@clockwrights/tool-agent-runtime";
 ```
 
 ### `runToolAgent(input, emit)`
@@ -216,7 +216,7 @@ Stream of lifecycle, message, and tool events:
 ## Per-step control
 
 ```ts
-import { runToolAgent, hasToolCall, stepCountIs } from "@maya-ai/tool-agent-runtime";
+import { runToolAgent, hasToolCall, stepCountIs } from "@clockwrights/tool-agent-runtime";
 
 await runToolAgent({
   …,
@@ -262,7 +262,7 @@ if (first.reason === "interrupted") {
 ## Conversations, saved state and resume
 
 ```ts
-import { runAgent, serializeRunState, parseRunState } from "@maya-ai/tool-agent-runtime";
+import { runAgent, serializeRunState, parseRunState } from "@clockwrights/tool-agent-runtime";
 
 const first = await runAgent({ systemPrompt, model, tools, prompt: "Plan the trip", maxTurns: 20 });
 await db.save(runId, serializeRunState(first.state));
@@ -349,7 +349,7 @@ import {
   replyText, replyToolCalls, replyError, // build scripted assistant replies
   recordTool,          // wraps a tool and records params / result / error / context per call
   collectEvents,       // event sink that keeps every AgentEvent
-} from "@maya-ai/tool-agent-runtime/testing";
+} from "@clockwrights/tool-agent-runtime/testing";
 ```
 
 Scripted run:

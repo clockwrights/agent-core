@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test, type TestContext } from "node:test";
 import { Type } from "typebox";
-import type { AgentEvent, AgentTool } from "@maya-ai/tool-agent-runtime";
+import type { AgentEvent, AgentTool } from "@clockwrights/tool-agent-runtime";
 import {
   createReplayModel,
   replyError,
@@ -9,7 +9,7 @@ import {
   replyToolCalls,
   type ReplayModel,
   type ReplayStep
-} from "@maya-ai/tool-agent-runtime/testing";
+} from "@clockwrights/tool-agent-runtime/testing";
 import {
   createRuntimeToolLlmAdapter,
   DEFAULT_ADAPTER_MAX_TURNS,

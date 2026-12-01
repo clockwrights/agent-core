@@ -3,7 +3,7 @@
  * a recorder that captures real model responses as a cassette, a recording
  * tool wrapper, and an event collector.
  *
- * Imported from the `@maya-ai/tool-agent-runtime/testing` subpath so the
+ * Imported from the `@clockwrights/tool-agent-runtime/testing` subpath so the
  * main entry point stays free of test-only code.
  *
  * Models are plain pi-ai `Model` objects backed by a provider registered in
@@ -375,7 +375,7 @@ let apiCounter = 0;
 function uniqueApi(kind: string): { api: string; sourceId: string } {
   apiCounter += 1;
   const suffix = `${apiCounter}-${Math.random().toString(36).slice(2, 8)}`;
-  return { api: `maya-${kind}-${suffix}`, sourceId: `maya-${kind}-source-${suffix}` };
+  return { api: `testing-${kind}-${suffix}`, sourceId: `testing-${kind}-source-${suffix}` };
 }
 
 function syntheticModel(api: string, id: string): Model<string> {

@@ -9,7 +9,7 @@
  * through the request's `description` and `prompt` fields.
  */
 
-import type { AgentRuntimeContext } from "@maya-ai/agent-loop-core";
+import type { AgentRuntimeContext } from "@clockwrights/agent-loop-core";
 import {
   buildForkedContextBlock,
   type ForkContextOptions

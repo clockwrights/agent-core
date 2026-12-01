@@ -8,8 +8,8 @@
  * the parent's registered tool metadata and the child's preset policy.
  */
 
-import type { ToolExecutionContext } from "@maya-ai/tool-agent-runtime";
-import { resolveTools, type RegisteredTool, type ToolPolicy } from "@maya-ai/agent-loop-core";
+import type { ToolExecutionContext } from "@clockwrights/tool-agent-runtime";
+import { resolveTools, type RegisteredTool, type ToolPolicy } from "@clockwrights/agent-loop-core";
 import type { InheritedParentRequest } from "./orchestrationTypes.js";
 
 /** Names of the delegation tools; an inherit child may never run them. */
