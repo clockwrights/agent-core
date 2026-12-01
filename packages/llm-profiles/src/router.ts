@@ -8,15 +8,11 @@
 //     is where app-specific provider construction lives (e.g. wrapping a
 //     tool-agent-runtime call, or any other runtime).
 //
-//   - `withFailover?(primary, fallback)` — optional wrapper applied when a
-//     component declares a `fallback` profile. Apps decide failover semantics
-//     for their own provider interface (which methods to wrap, whether empty
-//     responses count as failure, etc.). When omitted, components that
-//     declare a fallback still receive only the primary instance. With
-//     several `fallbacks`, it is chained: withFailover(p, withFailover(f1, f2)).
-//
-//   - `withFallbacks?(primary, fallbacks, context)` — optional, takes
-//     precedence over `withFailover`; sees the whole chain and `retry`.
+//   - `withFallbacks?(primary, fallbacks, context)` — optional wrapper applied
+//     when a component declares `fallbacks` or `retry`. Apps decide failover
+//     semantics for their own provider interface (which methods to wrap,
+//     whether empty responses count as failure, etc.); `createFailover` is a
+//     ready-made one. When omitted, every component gets only its primary.
 //
 //   - `withLoadBalance?(targets)` — optional wrapper for weighted primaries.
 //
@@ -30,7 +26,7 @@ import { resolveComponentRouting } from "./profiles.js";
 export type LlmRouter<P> = {
   /**
    * Return the provider configured for the named component. When the
-   * component has a fallback profile and `withFailover` was supplied at
+   * component has fallbacks (or retry) and `withFallbacks` was supplied at
    * construction time, the returned provider is the wrapped (failover-aware)
    * instance.
    */
@@ -41,16 +37,11 @@ export type CreateLlmRouterOptions<P> = {
   /** How to construct a provider from a profile. Required. */
   factory: (profile: LlmProfile) => P;
   /**
-   * Optional failover wrapper. Applied only when the component declares a
-   * `fallback` profile. Apps decide which methods of `P` participate in
+   * Optional wrapper for the fallback chain. Receives the routing's `retry`
+   * policy and the profiles in chain order (primary first), e.g. to build the
+   * provider around `createFailover`. Called when the component has
+   * fallbacks or `retry`. Apps decide which methods of `P` participate in
    * failover and what counts as failure.
-   */
-  withFailover?: (primary: P, fallback: P) => P;
-  /**
-   * Optional wrapper for the whole fallback chain. Takes precedence over
-   * `withFailover`. Receives the routing's `retry` policy and the profiles in
-   * chain order (primary first), e.g. to build the provider around
-   * `createFailover`. Called when the component has fallbacks or `retry`.
    */
   withFallbacks?: (primary: P, fallbacks: P[], context: FallbackContext) => P;
   /**
@@ -75,7 +66,7 @@ export function createLlmRouter<P>(
   config: LlmRoutingConfig,
   options: CreateLlmRouterOptions<P>,
 ): LlmRouter<P> {
-  const { factory, withFailover, withFallbacks, withLoadBalance } = options;
+  const { factory, withFallbacks, withLoadBalance } = options;
   const cache = new Map<string, P>();
 
   const providerForProfile = (profile: LlmProfile): P => {
@@ -115,12 +106,7 @@ export function createLlmRouter<P>(
         if (resolved.retry) context.retry = resolved.retry;
         return withFallbacks(primary, fallbacks, context);
       }
-      if (fallbacks.length === 0 || !withFailover) return primary;
-
-      // One fallback: exactly the old call. Several: chain right to left,
-      // so `withFailover(primary, withFailover(fb1, fb2))`.
-      const chain = fallbacks.reduceRight((rest, fallback) => withFailover(fallback, rest));
-      return withFailover(primary, chain);
+      return primary;
     },
   };
 }

@@ -199,7 +199,7 @@ export interface AgentTool<TParameters extends TSchema = TSchema, TDetails = any
   label: string;
   /**
    * Optional argument shim applied before schema validation.
-   * Useful for adapting legacy or LLM-produced argument shapes.
+   * Useful for adapting other argument shapes, such as ones a model tends to produce.
    */
   prepareArguments?: (args: unknown) => Static<TParameters>;
   /**

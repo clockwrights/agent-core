@@ -21,7 +21,7 @@ const MINIMAL_CONFIG = {
   ],
   defaultProfile: "primary",
   components: {
-    "main-agent": { profile: "primary", fallback: "vision" },
+    "main-agent": { profile: "primary", fallbacks: ["vision"] },
     "document-pipeline.tier-c": { profile: "vision" },
   },
 };
@@ -178,7 +178,7 @@ test("loadLlmRoutingConfig: component fallback unknown → fallback dropped but 
   const cfg = JSON.stringify({
     profiles: [{ name: "p1", provider: "openai", model: "m", apiKey: "k" }],
     defaultProfile: "p1",
-    components: { "main-agent": { profile: "p1", fallback: "ghost" } },
+    components: { "main-agent": { profile: "p1", fallbacks: ["ghost"] } },
   });
   const config = loadLlmRoutingConfig({
     filePath,
@@ -187,7 +187,7 @@ test("loadLlmRoutingConfig: component fallback unknown → fallback dropped but 
   });
   assert.ok(config);
   assert.equal(config!.components?.["main-agent"]?.profile, "p1");
-  assert.equal(config!.components?.["main-agent"]?.fallback, undefined);
+  assert.equal(config!.components?.["main-agent"]?.fallbacks, undefined);
 });
 
 // ---------------------------------------------------------------------------
@@ -202,7 +202,7 @@ const RESOLVED_CFG: LlmRoutingConfig = {
   ],
   defaultProfile: "primary",
   components: {
-    "main-agent": { profile: "primary", fallback: "fallback" },
+    "main-agent": { profile: "primary", fallbacks: ["fallback"] },
     "document-pipeline.tier-c": { profile: "vision" },
   },
 };
@@ -211,19 +211,19 @@ test("resolveComponentRouting: known component returns its profile + fallback", 
   const r = resolveComponentRouting(RESOLVED_CFG, "main-agent");
   assert.ok(r);
   assert.equal(r!.primary.name, "primary");
-  assert.equal(r!.fallback?.name, "fallback");
+  assert.deepEqual(r!.fallbacks.map((p) => p.name), ["fallback"]);
 });
 
-test("resolveComponentRouting: known component without fallback → fallback null", () => {
+test("resolveComponentRouting: known component without fallbacks → empty chain", () => {
   const r = resolveComponentRouting(RESOLVED_CFG, "document-pipeline.tier-c");
   assert.ok(r);
   assert.equal(r!.primary.name, "vision");
-  assert.equal(r!.fallback, null);
+  assert.deepEqual(r!.fallbacks, []);
 });
 
 test("resolveComponentRouting: unknown component falls back to defaultProfile", () => {
   const r = resolveComponentRouting(RESOLVED_CFG, "no-such-component");
   assert.ok(r);
   assert.equal(r!.primary.name, "primary");
-  assert.equal(r!.fallback, null);
+  assert.deepEqual(r!.fallbacks, []);
 });

@@ -108,7 +108,8 @@ const STRICT_FAILURES: Array<[string, unknown, RegExp]> = [
   ["duplicate profile", { profiles: [VALID.profiles[0], VALID.profiles[0]], defaultProfile: "p" }, /duplicate profile name "p"/],
   ["unknown defaultProfile", { ...VALID, defaultProfile: "ghost" }, /"defaultProfile" must reference a known profile/],
   ["unknown component profile", { ...VALID, components: { a: { profile: "ghost" } } }, /component "a" references unknown profile "ghost"/],
-  ["unknown component fallback", { ...VALID, components: { a: { profile: "p", fallback: "ghost" } } }, /unknown fallback "ghost"/],
+  ["unknown component fallback", { ...VALID, components: { a: { profile: "p", fallbacks: ["ghost"] } } }, /unknown fallback "ghost"/],
+  ["removed fallback key", { ...VALID, components: { a: { profile: "p", fallback: "p" } } }, /"fallback", which is no longer a routing field/],
   ["non-object component", { ...VALID, components: { a: "p" } }, /component "a" routing is not an object/],
   ["unset ${VAR}", { ...VALID, profiles: [{ ...VALID.profiles[0], apiKey: "${MISSING}" }] }, /env var MISSING referenced in config is not set/],
 ];
