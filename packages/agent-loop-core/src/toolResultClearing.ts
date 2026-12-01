@@ -1,4 +1,4 @@
-import type { AgentMessage, PrepareStep } from "@maya-ai/tool-agent-runtime";
+import type { AgentMessage, PrepareStep } from "@clockwrights/tool-agent-runtime";
 import { memoryGetToolName, memorySearchToolName } from "./memory/memoryTools.js";
 import { readToolOutputToolName, type ToolOutputStore } from "./toolResultLimits.js";
 

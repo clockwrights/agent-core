@@ -1,9 +1,9 @@
 /**
  * Multi-agent orchestration layer.
  *
- * REUSABLE COMPONENT — same boundary rules as `@maya-ai/agent-loop-core`,
- * `@maya-ai/document-pipeline`, `@maya-ai/document-policies`,
- * `@maya-ai/llm-profiles`:
+ * REUSABLE COMPONENT — same boundary rules as `@clockwrights/agent-loop-core`,
+ * `@clockwrights/document-pipeline`, `@clockwrights/document-policies`,
+ * `@clockwrights/llm-profiles`:
  *
  *   - Self-contained package.
  *   - Zero imports from any consumer-app module.

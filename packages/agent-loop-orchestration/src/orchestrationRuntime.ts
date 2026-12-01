@@ -12,10 +12,10 @@
  * `runtimeFactory` on `ExecuteChildRunInput` rather than reaching in here.
  */
 
-import type { AgentTool } from "@maya-ai/tool-agent-runtime";
-import type { AgentRuntimeContext } from "@maya-ai/agent-loop-core";
-import { createAgentRuntimeContextFromConfig } from "@maya-ai/agent-loop-core";
-import { resolveTools, type ToolPolicy } from "@maya-ai/agent-loop-core";
+import type { AgentTool } from "@clockwrights/tool-agent-runtime";
+import type { AgentRuntimeContext } from "@clockwrights/agent-loop-core";
+import { createAgentRuntimeContextFromConfig } from "@clockwrights/agent-loop-core";
+import { resolveTools, type ToolPolicy } from "@clockwrights/agent-loop-core";
 import {
   resolveToolPolicyForPreset,
   type PresetOverrides

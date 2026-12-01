@@ -13,7 +13,7 @@ import type {
   AgentUsage,
   ToolExecutionRequest,
   ToolInterruption
-} from "@maya-ai/tool-agent-runtime";
+} from "@clockwrights/tool-agent-runtime";
 
 // ---------------------------------------------------------------------------
 // Lifecycle status

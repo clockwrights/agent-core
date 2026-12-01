@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Type } from "typebox";
-import { runToolAgent, type AgentMessage, type AgentTool, type PrepareStepResult } from "@maya-ai/tool-agent-runtime";
+import { runToolAgent, type AgentMessage, type AgentTool, type PrepareStepResult } from "@clockwrights/tool-agent-runtime";
 
 type ToolResultMessage = Extract<AgentMessage, { role: "toolResult" }>;
-import { collectEvents, createReplayModel, replyText, replyToolCalls } from "@maya-ai/tool-agent-runtime/testing";
+import { collectEvents, createReplayModel, replyText, replyToolCalls } from "@clockwrights/tool-agent-runtime/testing";
 import { createMcpToolDefinitions, createToolSearch, toolSearchToolName, type McpRuntime, type RegisteredTool } from "../src/index.js";
 
 const calls: string[] = [];

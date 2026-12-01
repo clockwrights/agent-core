@@ -4,6 +4,7 @@
 
 ### Breaking changes
 
+- **New package name:** `@clockwrights/tool-agent-runtime` (previously `@maya-ai/tool-agent-runtime`, which is no longer on npm). Update your dependencies and imports.
 - Depends on `@earendil-works/pi-ai` 0.74 instead of the deprecated `@mariozechner/pi-ai`. The API and TypeBox schemas are the same; build your models with `@earendil-works/pi-ai`.
 - `AgentEndReason` has new values: `interrupted` and `output_missing`. Code that switches over every reason must handle them, and should treat unknown values as "ended".
 
@@ -16,5 +17,5 @@
 - **Compaction during a run** (`compaction`): older turns are replaced by a recall-first summary when the prompt reaches the trigger (85% of the context window by default), with `compact_boundary` / `compaction_failed` events, records in `RunState.compactions`, an optional retry after a context-overflow error, and `compactMessages` for manual use.
 - **Tool execution context:** `AgentTool.execute` gets an optional fifth argument with the call id, turn, session id and the exact model request that produced the call.
 - **Structured final output** (`output: { schema, … }`): the run ends when the model calls a schema-validated `final_answer` tool. The answer is in `RunResult.output`. A text-only reply or an invalid call gets a reminder, and after `maxRetries` the run ends with `output_missing`.
-- **Testing entry point** `@maya-ai/tool-agent-runtime/testing`: scripted replay models, a recorder for cassettes, `recordTool` and `collectEvents`.
+- **Testing entry point** `@clockwrights/tool-agent-runtime/testing`: scripted replay models, a recorder for cassettes, `recordTool` and `collectEvents`.
 - `AGENT_EVENT_VERSION` marks the event and tool contract.

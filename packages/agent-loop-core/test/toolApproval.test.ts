@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Type } from "typebox";
-import { runAgent, type AgentTool, type BeforeToolCallContext } from "@maya-ai/tool-agent-runtime";
-import { createReplayModel, replyText, replyToolCalls } from "@maya-ai/tool-agent-runtime/testing";
+import { runAgent, type AgentTool, type BeforeToolCallContext } from "@clockwrights/tool-agent-runtime";
+import { createReplayModel, replyText, replyToolCalls } from "@clockwrights/tool-agent-runtime/testing";
 import {
   createMcpRuntime,
   createMcpToolDefinitions,

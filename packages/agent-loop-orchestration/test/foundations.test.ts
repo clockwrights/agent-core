@@ -11,7 +11,7 @@ import {
   type ChildRunRequest,
   type ChildRunResultEnvelope,
   type PresetOverrides
-} from "@maya-ai/agent-loop-orchestration";
+} from "@clockwrights/agent-loop-orchestration";
 
 function buildRequest(overrides: Partial<ChildRunRequest> = {}): ChildRunRequest {
   return {
@@ -242,7 +242,7 @@ test("preset resolver: PresetOverrides extend allow / deny without mutating defa
 // ---------------------------------------------------------------------------
 
 test("reusability: no domain identifiers leak through the public surface", async () => {
-  const mod = await import("@maya-ai/agent-loop-orchestration");
+  const mod = await import("@clockwrights/agent-loop-orchestration");
   const exported = Object.keys(mod);
   const forbidden = ["journey", "wiki", "role"];
   for (const name of exported) {

@@ -1,4 +1,4 @@
-import type { AgentTool, AgentToolResult } from "@maya-ai/tool-agent-runtime";
+import type { AgentTool, AgentToolResult } from "@clockwrights/tool-agent-runtime";
 import { Type } from "typebox";
 import type { RegisteredTool, ToolRisk } from "../../toolRegistry.js";
 import type { MemoryProvenanceSource } from "../provenance.js";

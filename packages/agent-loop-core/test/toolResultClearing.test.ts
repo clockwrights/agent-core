@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Type } from "typebox";
-import type { AgentMessage, AgentTool, PrepareStepResult } from "@maya-ai/tool-agent-runtime";
-import { createReplayModel, replyText, replyToolCalls } from "@maya-ai/tool-agent-runtime/testing";
+import type { AgentMessage, AgentTool, PrepareStepResult } from "@clockwrights/tool-agent-runtime";
+import { createReplayModel, replyText, replyToolCalls } from "@clockwrights/tool-agent-runtime/testing";
 import {
   DEFAULT_CLEARING_EXCLUDED_TOOLS,
   createRuntimeToolLlmAdapter,

@@ -154,7 +154,7 @@ export function parseRunState(input: string | unknown): RunState {
   if (s.version !== RUN_STATE_VERSION) {
     if (typeof s.version === "number" && s.version > RUN_STATE_VERSION) {
       throw new RunStateError(
-        `RunState version ${s.version} is newer than this runtime supports (${RUN_STATE_VERSION}); upgrade @maya-ai/tool-agent-runtime`,
+        `RunState version ${s.version} is newer than this runtime supports (${RUN_STATE_VERSION}); upgrade @clockwrights/tool-agent-runtime`,
       );
     }
     bad(`unknown version ${JSON.stringify(s.version)}`);

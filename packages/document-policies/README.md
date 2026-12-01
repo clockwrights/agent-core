@@ -1,13 +1,13 @@
-# @maya-ai/document-policies
+# @clockwrights/document-policies
 
-Loads named natural-language policies from a manifest plus separate body files. Emits a plain `LoadedPolicy[]`. The package is **registry-agnostic**: it has no opinion about what the caller does with the result. Apps glue the loaded policies into whatever registry their pipeline uses — for example, the `DocumentPolicyRegistry` from [`@maya-ai/document-pipeline`](https://www.npmjs.com/package/@maya-ai/document-pipeline).
+Loads named natural-language policies from a manifest plus separate body files. Emits a plain `LoadedPolicy[]`. The package is **registry-agnostic**: it has no opinion about what the caller does with the result. Apps glue the loaded policies into whatever registry their pipeline uses — for example, the `DocumentPolicyRegistry` from [`@clockwrights/document-pipeline`](https://www.npmjs.com/package/@clockwrights/document-pipeline).
 
 Zero runtime dependencies beyond Node built-ins (`node:crypto`, `node:fs`, `node:path`).
 
 ## Install
 
 ```bash
-npm install @maya-ai/document-policies
+npm install @clockwrights/document-policies
 ```
 
 ---
@@ -30,7 +30,7 @@ import {
   DocumentPoliciesConfigError,
   type DocumentPoliciesManifest,
   type LoadedPolicy,
-} from "@maya-ai/document-policies";
+} from "@clockwrights/document-policies";
 ```
 
 ### Types
@@ -238,8 +238,8 @@ Policy *bodies* are never logged by this package — hashes + paths are sufficie
 ## Integration sketch
 
 ```ts
-import { loadConfiguredPolicies } from "@maya-ai/document-policies";
-import { DocumentPolicyRegistry } from "@maya-ai/document-pipeline"; // or any registry
+import { loadConfiguredPolicies } from "@clockwrights/document-policies";
+import { DocumentPolicyRegistry } from "@clockwrights/document-pipeline"; // or any registry
 
 const registry = new DocumentPolicyRegistry();
 for (const p of loadConfiguredPolicies()) {

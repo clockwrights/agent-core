@@ -1,4 +1,4 @@
-import type { AgentEvent } from "@maya-ai/tool-agent-runtime";
+import type { AgentEvent } from "@clockwrights/tool-agent-runtime";
 import type { RegisteredTool } from "../toolRegistry.js";
 
 // Core boundary: domain-neutral. Provenance for agent-written memory, and the

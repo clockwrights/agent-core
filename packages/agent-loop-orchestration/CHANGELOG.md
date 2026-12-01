@@ -4,10 +4,11 @@
 
 ### Breaking changes
 
+- **New package name:** `@clockwrights/agent-loop-orchestration` (previously `@maya-ai/agent-loop-orchestration`, which is no longer on npm). Update your dependencies and imports.
 - `OrchestrationPolicy.defaultChildTokenBudget` is removed (it was never enforced).
 - `ChildRunStatus` has a new value, `partial`, for children stopped by a turn cap, tool-call cap, budget or a pending approval.
 - `ChildContextMode` has a new value, `inherit`.
-- Requires `@maya-ai/agent-loop-core` and `@maya-ai/tool-agent-runtime` ^0.2.0.
+- Requires `@clockwrights/agent-loop-core` and `@clockwrights/tool-agent-runtime` ^0.2.0.
 
 ### Added
 

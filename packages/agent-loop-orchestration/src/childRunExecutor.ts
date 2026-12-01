@@ -50,11 +50,11 @@ import type {
   ChildRunResultEnvelope
 } from "./orchestrationTypes.js";
 
-import type { AgentTool } from "@maya-ai/tool-agent-runtime";
-import type { AgentRuntimeContext } from "@maya-ai/agent-loop-core";
-import { disposeAgentRuntimeContext } from "@maya-ai/agent-loop-core";
-import { runToolAgentLoop } from "@maya-ai/agent-loop-core";
-import type { ToolLlmAdapter } from "@maya-ai/agent-loop-core";
+import type { AgentTool } from "@clockwrights/tool-agent-runtime";
+import type { AgentRuntimeContext } from "@clockwrights/agent-loop-core";
+import { disposeAgentRuntimeContext } from "@clockwrights/agent-loop-core";
+import { runToolAgentLoop } from "@clockwrights/agent-loop-core";
+import type { ToolLlmAdapter } from "@clockwrights/agent-loop-core";
 
 // ---------------------------------------------------------------------------
 // Public input

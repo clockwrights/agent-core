@@ -1,4 +1,4 @@
-import type { AgentTool, AgentToolResult } from "@maya-ai/tool-agent-runtime";
+import type { AgentTool, AgentToolResult } from "@clockwrights/tool-agent-runtime";
 import type { TSchema } from "typebox";
 import type { RegisteredTool } from "../toolRegistry.js";
 import type { McpCallToolResult, McpRuntime, McpToolCatalogEntry } from "./mcpRuntime.js";

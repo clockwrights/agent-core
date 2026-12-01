@@ -1,8 +1,8 @@
-# @maya-ai/agent-loop-core
+# @clockwrights/agent-loop-core
 
 Reusable agent-loop core for tool-using LLM agents:
 
-- a generic, retry-aware **tool-agent loop** built on top of [`@maya-ai/tool-agent-runtime`](https://www.npmjs.com/package/@maya-ai/tool-agent-runtime),
+- a generic, retry-aware **tool-agent loop** built on top of [`@clockwrights/tool-agent-runtime`](https://www.npmjs.com/package/@clockwrights/tool-agent-runtime),
 - a **document-style agent loop** that wires state, prompt assembly, optional prompt compaction, and finalisation through a typed adapter,
 - a **tool registry + policy** model with `domain | mcp | memory | system` sources and `read | write | external` risk levels,
 - an **MCP integration** (stdio and Streamable HTTP, protocol revision 2026-07-28 with automatic fallback to 2025 servers) that converts MCP catalog tools into agent tools,
@@ -14,7 +14,7 @@ The package is domain-neutral. Consumer apps supply the LLM adapter, the domain 
 ## Install
 
 ```bash
-npm install @maya-ai/agent-loop-core @maya-ai/tool-agent-runtime
+npm install @clockwrights/agent-loop-core @clockwrights/tool-agent-runtime
 ```
 
 Requires Node.js 20 or later. Dependencies pulled in transitively: `@modelcontextprotocol/client` (the MCP TypeScript SDK v2 client), `typebox` (for tool schemas).
@@ -88,7 +88,7 @@ import {
   formatSkillsForPrompt,
   createSkillsRuntimeContext,
   createSkillToolDefinitions,
-} from "@maya-ai/agent-loop-core";
+} from "@clockwrights/agent-loop-core";
 ```
 
 ## The two loops
@@ -148,7 +148,7 @@ All fields after the original ones are optional, so existing adapters keep worki
 
 #### Reference adapter: `createRuntimeToolLlmAdapter`
 
-A ready-made adapter over `@maya-ai/tool-agent-runtime`, so you don't have to write one:
+A ready-made adapter over `@clockwrights/tool-agent-runtime`, so you don't have to write one:
 
 ```ts
 const llm = createRuntimeToolLlmAdapter({
@@ -368,7 +368,7 @@ Use `appendRuntimePromptsToSystemPrompt(systemPrompt, ctx)` to append the skills
 For most apps the easiest entry point is `createAgentRuntimeContextFromConfig`, which takes a single config and returns a ready-to-use context:
 
 ```ts
-import { createAgentRuntimeContextFromConfig } from "@maya-ai/agent-loop-core";
+import { createAgentRuntimeContextFromConfig } from "@clockwrights/agent-loop-core";
 
 const runtime = await createAgentRuntimeContextFromConfig({
   mcp: { enabled: true, config: mcpConfig, toolAllow: [], toolDeny: [] },
@@ -618,7 +618,7 @@ A few short pages — identity, standing preferences, key decisions — can be l
 ### Wiring memory into the agent
 
 ```ts
-import { createMemoryRuntimeContext } from "@maya-ai/agent-loop-core";
+import { createMemoryRuntimeContext } from "@clockwrights/agent-loop-core";
 
 const ctx = await createMemoryRuntimeContext({
   enabled: true,
@@ -679,9 +679,9 @@ Naming and source (env, file, secrets manager, …) are entirely the consumer's 
 
 ## Sibling packages
 
-- [`@maya-ai/tool-agent-runtime`](https://www.npmjs.com/package/@maya-ai/tool-agent-runtime) — the underlying multi-turn loop and `AgentTool` types.
-- [`@maya-ai/agent-loop-orchestration`](https://www.npmjs.com/package/@maya-ai/agent-loop-orchestration) — multi-agent delegation built on top of this loop.
-- [`@maya-ai/llm-profiles`](https://www.npmjs.com/package/@maya-ai/llm-profiles) — file/env-driven LLM routing config you can use to construct your `ToolLlmAdapter`.
+- [`@clockwrights/tool-agent-runtime`](https://www.npmjs.com/package/@clockwrights/tool-agent-runtime) — the underlying multi-turn loop and `AgentTool` types.
+- [`@clockwrights/agent-loop-orchestration`](https://www.npmjs.com/package/@clockwrights/agent-loop-orchestration) — multi-agent delegation built on top of this loop.
+- [`@clockwrights/llm-profiles`](https://www.npmjs.com/package/@clockwrights/llm-profiles) — file/env-driven LLM routing config you can use to construct your `ToolLlmAdapter`.
 
 ## Exported types
 

@@ -5,7 +5,7 @@ import {
   createMarkdownWikiMaintenanceToolDefinitions,
   type MarkdownWikiEngineFile,
   type MarkdownWikiEngineStore
-} from "@maya-ai/agent-loop-core";
+} from "@clockwrights/agent-loop-core";
 
 test("markdown wiki engine sync creates support files, index, log, and relationships", () => {
   const store = createMemoryStore({

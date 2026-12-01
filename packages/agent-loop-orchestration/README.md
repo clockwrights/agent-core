@@ -1,15 +1,15 @@
-# @maya-ai/agent-loop-orchestration
+# @clockwrights/agent-loop-orchestration
 
 Multi-agent orchestration for tool-using LLM agents. A parent run delegates bounded subtasks to child runs through a domain-neutral `delegate_task` (or batched `delegate_tasks`) tool; child results are joined and synthesised into a single final answer.
 
 Phase 1 is blocking-inline, depth = 1; sequential single-delegations through `delegate_task`, parallel fan-out through `delegate_tasks`. The contract surface is shaped so async completion and nested delegation can land later without breaking changes.
 
-Built on top of [`@maya-ai/agent-loop-core`](https://www.npmjs.com/package/@maya-ai/agent-loop-core) and [`@maya-ai/tool-agent-runtime`](https://www.npmjs.com/package/@maya-ai/tool-agent-runtime).
+Built on top of [`@clockwrights/agent-loop-core`](https://www.npmjs.com/package/@clockwrights/agent-loop-core) and [`@clockwrights/tool-agent-runtime`](https://www.npmjs.com/package/@clockwrights/tool-agent-runtime).
 
 ## Install
 
 ```bash
-npm install @maya-ai/agent-loop-orchestration @maya-ai/agent-loop-core @maya-ai/tool-agent-runtime
+npm install @clockwrights/agent-loop-orchestration @clockwrights/agent-loop-core @clockwrights/tool-agent-runtime
 ```
 
 ---
@@ -50,11 +50,11 @@ The component does **not** own:
 
 ## Reusability boundary
 
-Same rule as `@maya-ai/agent-loop-core`, `@maya-ai/document-pipeline`, `@maya-ai/document-policies`, `@maya-ai/llm-profiles`:
+Same rule as `@clockwrights/agent-loop-core`, `@clockwrights/document-pipeline`, `@clockwrights/document-policies`, `@clockwrights/llm-profiles`:
 
 ```
-@maya-ai/agent-loop-core           → (npm, node)
-@maya-ai/agent-loop-orchestration  → agent-loop-core, (npm, node)
+@clockwrights/agent-loop-core           → (npm, node)
+@clockwrights/agent-loop-orchestration  → agent-loop-core, (npm, node)
 consumer app                       → agent-loop-core, agent-loop-orchestration, ...
 ```
 
@@ -206,7 +206,7 @@ import {
   type RunOrchestratorInput,
   type RunOrchestratorOutput,
   type RunSynthesisInput
-} from "@maya-ai/agent-loop-orchestration";
+} from "@clockwrights/agent-loop-orchestration";
 ```
 
 ---
@@ -448,7 +448,7 @@ const delegate = createDelegateTaskTool({
 ```
 
 - **Turning it on** adds `"inherit"` to the tool's `contextMode` parameter and one sentence to its description (`INHERIT_CONTEXT_MODE_DESCRIPTION`). Without the option, the schema and description are byte-identical to before, and `"inherit"` is rejected with a validation error. `policy.defaultContextMode` may be `"inherit"` only for tools that enable it.
-- **Where the parent request comes from:** the runtime's tool execution context (`execute`'s fifth argument in `@maya-ai/tool-agent-runtime`), so it reflects any `prepareStep` override of that step. See `inheritedRequestFromContext`.
+- **Where the parent request comes from:** the runtime's tool execution context (`execute`'s fifth argument in `@clockwrights/tool-agent-runtime`), so it reflects any `prepareStep` override of that step. See `inheritedRequestFromContext`.
 - **Tools the child may run:** the child sees all of the parent's tools but runs only `inheritAllowedToolNames(parentTools, childToolPolicy)`. These are the parent's registered tools filtered by the child's preset policy (read-only `read_only_research` unless the request names another preset), minus the delegation tools. Any other call gets the error result `Tool <name> is not available in this delegated run.`, and the run continues. Without `parentTools` the child may run none of them. The brief lists the allowed tools.
 - **The brief** (`buildChildBrief`) holds the child role, the operating constraints, the allowed tools, the deliverable and the delegated `prompt`. The parent's system prompt is not changed, so the child-role text is in this message instead.
 - **Model:** the usual resolution order (call > profile > policy > adapter default) applies. When nothing is resolved, the child uses the adapter's default model and the parent's reasoning level. An explicit model or reasoning level that differs from the parent's is allowed, but the envelope then carries the warning `inherit: model or reasoning differs from the parent; the prompt cache is not reused`.
@@ -621,7 +621,7 @@ The scripted-LLM stub in `orchestratorIntegration.test.ts` is the closest harnes
 
 ## Integrating Orchestration into a consumer app
 
-1. Install `@maya-ai/agent-loop-orchestration` and its peers `@maya-ai/agent-loop-core` + `@maya-ai/tool-agent-runtime`.
+1. Install `@clockwrights/agent-loop-orchestration` and its peers `@clockwrights/agent-loop-core` + `@clockwrights/tool-agent-runtime`.
 2. Provide a **child runtime factory** that builds an `AgentRuntimeContext` for delegated children. The default factory disables MCP/memory/skills and exposes nothing — your factory is what gives children useful tools.
 3. Provide a **`PresetOverrides` map** that maps the orchestration preset names onto your domain tool names. At minimum, `read_and_validation: { allow: [...your read tools...] }` if you want children to read domain state.
 4. Provide a **gating decision** — when should orchestration be enabled? Likely an env var as a global kill-switch, plus a per-call override or per-tenant flag. Keep this in your adapter, not in this package.

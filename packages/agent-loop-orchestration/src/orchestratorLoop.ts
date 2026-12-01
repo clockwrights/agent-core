@@ -22,14 +22,14 @@
  *     `mergeWithDelegateTool` is provided for the common case.
  */
 
-import type { AgentTool } from "@maya-ai/tool-agent-runtime";
+import type { AgentTool } from "@clockwrights/tool-agent-runtime";
 import {
   filterSnapshotByParent,
   type ChildRunRegistry,
   type RegistrySnapshot
 } from "./childRunRegistry.js";
-import type { ToolLlmAdapter, ToolAgentOutput } from "@maya-ai/agent-loop-core";
-import { runToolAgentLoop } from "@maya-ai/agent-loop-core";
+import type { ToolLlmAdapter, ToolAgentOutput } from "@clockwrights/agent-loop-core";
+import { runToolAgentLoop } from "@clockwrights/agent-loop-core";
 import {
   DEFAULT_ORCHESTRATION_POLICY,
   type OrchestrationPolicy

@@ -1,4 +1,4 @@
-import type { BeforeToolCallContext, ToolCallDecision } from "@maya-ai/tool-agent-runtime";
+import type { BeforeToolCallContext, ToolCallDecision } from "@clockwrights/tool-agent-runtime";
 import type { RegisteredTool, ToolMetadata, ToolRisk } from "./toolRegistry.js";
 import type { SkillEntry } from "./skills/skillTypes.js";
 

@@ -9,7 +9,7 @@ import type {
   ToolAgentRunInput,
   ToolApproval,
   ToolInterruption
-} from "@maya-ai/tool-agent-runtime";
+} from "@clockwrights/tool-agent-runtime";
 
 export interface ToolAgentRuntimeMetadata {
   enabled: boolean;

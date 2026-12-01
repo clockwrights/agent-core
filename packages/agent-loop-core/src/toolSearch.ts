@@ -1,4 +1,4 @@
-import type { AgentTool, PrepareStep } from "@maya-ai/tool-agent-runtime";
+import type { AgentTool, PrepareStep } from "@clockwrights/tool-agent-runtime";
 import { Type } from "typebox";
 import type { RegisteredTool } from "./toolRegistry.js";
 

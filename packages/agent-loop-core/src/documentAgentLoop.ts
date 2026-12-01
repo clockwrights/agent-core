@@ -1,4 +1,4 @@
-import type { AgentTool } from "@maya-ai/tool-agent-runtime";
+import type { AgentTool } from "@clockwrights/tool-agent-runtime";
 import { disposeAgentRuntimeContext, emptyAgentRuntimeContext, type AgentRuntimeContext, type AgentRuntimeContextFactory } from "./runtimeContext.js";
 import { runToolAgentLoop, type ToolAgentLoopRetry } from "./toolAgentLoop.js";
 import type { ToolAgentOutput, ToolLlmAdapter } from "./toolAgentTypes.js";

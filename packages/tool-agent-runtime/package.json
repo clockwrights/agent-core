@@ -1,5 +1,5 @@
 {
-  "name": "@maya-ai/tool-agent-runtime",
+  "name": "@clockwrights/tool-agent-runtime",
   "version": "0.2.0",
   "description": "Lightweight, domain-neutral runtime for tool-calling LLM agents.",
   "type": "module",
