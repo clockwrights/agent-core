@@ -1,6 +1,6 @@
 {
   "name": "@maya-ai/document-pipeline",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "App-agnostic pipeline that ingests files (PDF, images, Office docs, ZIP archives, plain text) and produces a normalised analysis package: per-file records, per-unit text and rendered images, document segmentation, three-tier classification with field extraction, and an optional continuation handler.",
   "type": "module",
   "engines": {
@@ -21,7 +21,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

@@ -1,6 +1,6 @@
 {
   "name": "@maya-ai/agent-loop-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reusable agent-loop core for tool-using LLM agents: tool registry, runtime context, MCP integration, skills, and the agent memory subsystem (incl. markdown-wiki engine).",
   "type": "module",
   "main": "./dist/index.js",
@@ -14,7 +14,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -23,7 +24,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@maya-ai/tool-agent-runtime": "^0.1.0",
+    "@maya-ai/tool-agent-runtime": "^0.2.0",
     "@modelcontextprotocol/client": "^2.4.0",
     "typebox": "^1.1.24"
   },

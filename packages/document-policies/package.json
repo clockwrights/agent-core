@@ -1,6 +1,6 @@
 {
   "name": "@maya-ai/document-policies",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Loads named natural-language document policies from a manifest plus separate body files. Emits a plain LoadedPolicy[] — registry-agnostic.",
   "type": "module",
   "main": "./dist/index.js",
@@ -14,7 +14,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -23,7 +24,7 @@
     "prepublishOnly": "npm run build"
   },
   "devDependencies": {
-    "@maya-ai/document-pipeline": "^0.1.0",
+    "@maya-ai/document-pipeline": "^0.2.0",
     "@types/node": "^22.19.17",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
