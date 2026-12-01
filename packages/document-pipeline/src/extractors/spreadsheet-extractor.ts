@@ -1,38 +1,14 @@
 import type { ExtractorPlugin, ExtractorPluginRequest, ExtractorPluginResult } from "../extract.js";
+import { loadXlsx } from "../xlsx.js";
 
 // ---------------------------------------------------------------------------
 // Spreadsheet Extractor
 //
-// Handles XLSX and XLS files using the `xlsx` package.
+// Handles XLSX and XLS files using the `xlsx` package (patched versions only, see xlsx.ts).
 // Converts the target sheet (identified by unit.index - 1) to a CSV-style
 // text representation so downstream stages can work with it as plain text.
 // ---------------------------------------------------------------------------
 
-type XlsxModule = {
-  read(buffer: Buffer, opts: { type: "buffer" }): XlsxWorkbook;
-  utils: {
-    sheet_to_csv(sheet: XlsxSheet): string;
-  };
-};
-
-type XlsxWorkbook = {
-  SheetNames: string[];
-  Sheets: Record<string, XlsxSheet>;
-};
-
-type XlsxSheet = object;
-
-let xlsxPromise: Promise<XlsxModule> | null = null;
-
-async function loadXlsx(): Promise<XlsxModule> {
-  if (!xlsxPromise) {
-    xlsxPromise = (import("xlsx") as Promise<XlsxModule>).catch((err) => {
-      xlsxPromise = null;
-      throw new Error("xlsx is required for spreadsheet extraction", { cause: err });
-    });
-  }
-  return xlsxPromise;
-}
 
 const MAX_TEXT_CHARS = 200_000;
 
