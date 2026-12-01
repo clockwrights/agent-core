@@ -13,6 +13,7 @@ export * from "./errors.js";
 export * from "./steps.js";
 export * from "./loop.js";
 export * from "./runState.js";
+export * from "./output.js";
 export {
   buildCompactionTranscript,
   compactMessages,

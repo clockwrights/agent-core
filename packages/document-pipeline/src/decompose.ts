@@ -1,4 +1,5 @@
 import type { DocumentUnit } from "./types.js";
+import { loadXlsx } from "./xlsx.js";
 
 // ---------------------------------------------------------------------------
 // Stage 2 — Page / Unit Decomposition
@@ -41,25 +42,6 @@ async function loadPdfJs(): Promise<PdfJsModule> {
   return pdfJsPromise;
 }
 
-// ---------------------------------------------------------------------------
-// xlsx lazy loader
-// ---------------------------------------------------------------------------
-
-type XlsxModule = {
-  read(buffer: Buffer, opts: { type: "buffer" }): { SheetNames: string[] };
-};
-
-let xlsxPromise: Promise<XlsxModule> | null = null;
-
-async function loadXlsx(): Promise<XlsxModule> {
-  if (!xlsxPromise) {
-    xlsxPromise = (import("xlsx") as Promise<XlsxModule>).catch((err) => {
-      xlsxPromise = null;
-      throw new Error("xlsx is required for spreadsheet decomposition", { cause: err });
-    });
-  }
-  return xlsxPromise;
-}
 
 // ---------------------------------------------------------------------------
 // TIFF IFD chain parser — pure JS, no extra dependency

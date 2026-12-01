@@ -95,7 +95,8 @@ export function createRuntimeToolLlmAdapter(options: RuntimeToolLlmAdapterOption
         modelSelection: typeof options.model === "function",
         runState: true,
         approvals: true,
-        compaction: true
+        compaction: true,
+        structuredOutput: true
       }
     }),
 
@@ -176,7 +177,8 @@ export function createRuntimeToolLlmAdapter(options: RuntimeToolLlmAdapterOption
           toolTimeoutMs: input.toolTimeoutMs ?? defaults.toolTimeoutMs,
           maxParallelTools: input.maxParallelTools ?? defaults.maxParallelTools,
           prepareStep: options.prepareStep,
-          ...(options.compaction !== undefined ? { compaction: options.compaction } : {})
+          ...(options.compaction !== undefined ? { compaction: options.compaction } : {}),
+          ...(input.output !== undefined ? { output: input.output } : {})
         },
         emit
       );
@@ -193,7 +195,8 @@ export function createRuntimeToolLlmAdapter(options: RuntimeToolLlmAdapterOption
         turns: finished?.state ? finished.state.turns - (input.resumeFrom?.turns ?? 0) : turns,
         ...(finished?.state ? { state: finished.state } : {}),
         ...(finished?.state?.interruptions ? { interruptions: finished.state.interruptions } : {}),
-        ...(compactions > 0 ? { compactions } : {})
+        ...(compactions > 0 ? { compactions } : {}),
+        ...(finished?.output !== undefined ? { output: finished.output } : {})
       };
     }
   };

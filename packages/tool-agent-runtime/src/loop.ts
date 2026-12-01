@@ -44,6 +44,12 @@ import {
   type CompactionOptions,
 } from "./compaction.js";
 import { ToolTimeoutError } from "./errors.js";
+import {
+  createOutputTool,
+  DEFAULT_OUTPUT_MAX_RETRIES,
+  outputReminder,
+  type StructuredOutputOptions,
+} from "./output.js";
 import { hashArguments, parseRunState, RUN_STATE_VERSION, type RunState, type ToolInterruption } from "./runState.js";
 import { selectActiveTools, type PrepareStep, type StopCondition } from "./steps.js";
 import {
@@ -186,6 +192,15 @@ export interface ToolAgentRunInput {
    * Absent: never compacts.
    */
   compaction?: CompactionOptions;
+  /**
+   * Opt-in structured final output: the runtime adds a final-answer tool
+   * whose parameters are `output.schema`. A valid call ends the run with
+   * reason "completed" and the arguments as `RunResult.output`. A text-only
+   * reply or an invalid call gets a reminder, up to `output.maxRetries`
+   * (default 2); after that the run ends with reason "output_missing".
+   * Absent: the run ends on the first text-only reply, as before.
+   */
+  output?: StructuredOutputOptions;
 }
 
 /** Result of `runAgent`. */
@@ -201,6 +216,8 @@ export interface RunResult {
   text: string;
   /** The error message when `reason` is "error" or "aborted". */
   errorMessage?: string;
+  /** The validated final answer, with `output` set on the input and a final answer given. */
+  output?: unknown;
 }
 
 /**
@@ -227,7 +244,14 @@ export function runAgent(input: ToolAgentRunInput, emit?: AgentEventSink): Promi
 async function runLoop(input: ToolAgentRunInput, emit: AgentEventSink): Promise<RunResult> {
   validateLimits(input);
   validateStart(input);
+  // With structured output, the final-answer tool is one of the run's tools.
+  const outputTool = input.output ? createOutputTool(input.output) : undefined;
+  const outputMaxRetries = input.output?.maxRetries ?? DEFAULT_OUTPUT_MAX_RETRIES;
+  const runTools = outputTool ? [...input.tools, outputTool] : input.tools;
+  let output: unknown;
+  let outputRetries = 0;
   const resumeFrom = input.resumeFrom === undefined ? undefined : parseRunState(input.resumeFrom);
+  output = resumeFrom?.output;
   validateApprovals(input.approvals, resumeFrom);
   const compaction = input.compaction === undefined ? undefined : resolveCompaction(input.compaction, input.model, input.maxTokens);
 
@@ -251,7 +275,7 @@ async function runLoop(input: ToolAgentRunInput, emit: AgentEventSink): Promise<
   };
 
   const execution: ToolExecutionOptions = {
-    tools: input.tools,
+    tools: runTools,
     signal: input.signal,
     emit,
     defaultTimeoutMs: input.toolTimeoutMs,
@@ -284,6 +308,7 @@ async function runLoop(input: ToolAgentRunInput, emit: AgentEventSink): Promise<
     if (resumeFrom?.metadata !== undefined) state.metadata = resumeFrom.metadata;
     if (end === "interrupted" && interruptions) state.interruptions = interruptions.map((i) => ({ ...i }));
     if (compactions.length > 0) state.compactions = compactions.map((record) => ({ ...record }));
+    if (output !== undefined) state.output = output;
     return state;
   };
 
@@ -296,7 +321,7 @@ async function runLoop(input: ToolAgentRunInput, emit: AgentEventSink): Promise<
   const maybeCompact = async (trigger: CompactionTrigger): Promise<"compacted" | "skipped" | "aborted"> => {
     if (!compaction || compactionOff) return "skipped";
     const usageFrom = compactions[compactions.length - 1]?.messageCount ?? 0;
-    const tokensBefore = estimateContextTokens({ messages, systemPrompt: input.systemPrompt, tools: input.tools, usageFrom });
+    const tokensBefore = estimateContextTokens({ messages, systemPrompt: input.systemPrompt, tools: runTools, usageFrom });
     if (trigger === "threshold" && tokensBefore < compaction.threshold) return "skipped";
     let result;
     try {
@@ -307,7 +332,7 @@ async function runLoop(input: ToolAgentRunInput, emit: AgentEventSink): Promise<
         turn: turns + 1,
         model: input.model,
         systemPrompt: input.systemPrompt,
-        tools: input.tools,
+        tools: runTools,
         streamOptions,
         tokensBefore,
         usageFrom,
@@ -370,7 +395,7 @@ async function runLoop(input: ToolAgentRunInput, emit: AgentEventSink): Promise<
         ? `Tool call limit of ${input.maxToolCalls} reached; this call was not executed.`
         : undefined;
 
-    const turnTools = currentTools ?? input.tools;
+    const turnTools = currentTools ?? runTools;
 
     // Decide every call before any tool runs (approval hooks see the whole
     // batch; a single "ask" holds the batch).
@@ -483,7 +508,23 @@ async function runLoop(input: ToolAgentRunInput, emit: AgentEventSink): Promise<
       return "error";
     }
 
-    let stop: AgentEndReason | undefined = batch.terminate
+    // Structured output: a valid final answer ends the run; an invalid one
+    // counts as a retry.
+    let outputStop: AgentEndReason | undefined;
+    if (outputTool && output === undefined) {
+      const answer = batch.messages.find((m) => m.toolName === outputTool.name);
+      if (answer && !answer.isError) {
+        output = answer.details;
+        outputStop = "completed";
+      } else if (answer) {
+        outputRetries += 1;
+        if (outputRetries > outputMaxRetries) outputStop = "output_missing";
+      }
+    }
+
+    let stop: AgentEndReason | undefined = outputStop
+      ? outputStop
+      : batch.terminate
       ? "terminated"
       : allowed < toolCalls.length
         ? "max_tool_calls"
@@ -593,7 +634,10 @@ async function runLoop(input: ToolAgentRunInput, emit: AgentEventSink): Promise<
       errorMessage = `prepareStep failed: ${err instanceof Error ? err.message : String(err)}`;
       break;
     }
-    const stepTools = selectActiveTools(input.tools, prepared?.activeTools);
+    // The final-answer tool stays available whatever prepareStep narrows
+    // (a new array: selectActiveTools may return the caller's own list).
+    const selected = selectActiveTools(input.tools, prepared?.activeTools);
+    const stepTools = outputTool ? [...selected, outputTool] : selected;
     currentTools = stepTools;
     const stepStreamOptions: SimpleStreamOptions =
       prepared?.reasoning === undefined ? streamOptions : { ...streamOptions, reasoning: prepared.reasoning };
@@ -660,6 +704,30 @@ async function runLoop(input: ToolAgentRunInput, emit: AgentEventSink): Promise<
 
     if (toolCalls.length === 0) {
       emit({ type: "turn_end", message: assistantMessage, toolResults: [], usage: turnUsage });
+      if (outputTool && output === undefined) {
+        // Structured output: remind the model, or give up after maxRetries.
+        if (outputRetries >= outputMaxRetries) {
+          reason = "output_missing";
+          break;
+        }
+        outputRetries += 1;
+        const reminder: Message = {
+          role: "user",
+          content: [{ type: "text", text: outputReminder(outputTool.name) }],
+          timestamp: Date.now(),
+        };
+        messages.push(reminder);
+        emit({ type: "message_start", message: reminder });
+        emit({ type: "message_end", message: reminder });
+        reason = limitReached();
+        if (reason) break;
+        if (!(await checkpoint(snapshot()))) {
+          reason = "error";
+          break;
+        }
+        emit({ type: "turn_start" });
+        continue;
+      }
       reason = "completed";
       break;
     }
@@ -680,6 +748,7 @@ async function runLoop(input: ToolAgentRunInput, emit: AgentEventSink): Promise<
     usage: totalUsage,
     ...(errorMessage !== undefined ? { errorMessage } : {}),
     state: finalState,
+    ...(output !== undefined ? { output } : {}),
   });
 
   const result: RunResult = {
@@ -690,8 +759,10 @@ async function runLoop(input: ToolAgentRunInput, emit: AgentEventSink): Promise<
     text: lastAssistantText(messages),
   };
   if (errorMessage !== undefined) result.errorMessage = errorMessage;
+  if (output !== undefined) result.output = output;
   return result;
 }
+
 
 // ---------------------------------------------------------------------------
 // Starting transcript
@@ -706,6 +777,16 @@ function validateStart(input: ToolAgentRunInput): void {
   }
   if (input.images?.length && input.prompt === undefined) {
     throw new RangeError("images require a prompt to attach them to");
+  }
+  if (input.output) {
+    const name = input.output.toolName ?? "final_answer";
+    if (input.tools.some((tool) => tool.name === name)) {
+      throw new RangeError(`output tool name "${name}" clashes with a tool of the run`);
+    }
+    const retries = input.output.maxRetries;
+    if (retries !== undefined && (!Number.isInteger(retries) || retries < 0)) {
+      throw new RangeError(`output.maxRetries must be a non-negative integer, got ${retries}`);
+    }
   }
 }
 

@@ -18,9 +18,17 @@ Optional peer dependencies (declared as `peerDependencies` with `optional: true`
 |---|---|
 | `pdfjs-dist` (`^4.10.38`) | PDF decomposition + rendering. |
 | `@napi-rs/canvas` | Rendering PDF pages to image bytes. |
-| `xlsx` (`^0.18.5`) | Spreadsheet extraction. |
+| `xlsx` (`>=0.20.2`, from the SheetJS CDN) | Spreadsheet decomposition + extraction. |
 
 Install only the ones whose formats you care about. Pipeline calls into a missing peer surface as a per-stage warning, not a crash.
+
+**Spreadsheets need SheetJS from its own CDN.** SheetJS stopped publishing to npm at 0.18.5 (still npm's `latest`), which has two high advisories for reading untrusted files: prototype pollution (GHSA-4r6h-8v6p-xvw6) and a ReDoS (GHSA-5pgg-2g8v-p4x9). Install a fixed version from the vendor:
+
+```bash
+npm install https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
+```
+
+The pipeline refuses any `xlsx` older than `MIN_XLSX_VERSION` (`"0.20.2"`). Spreadsheet uploads then fail the decompose stage with a message that names the advisories and `XLSX_INSTALL_URL`, instead of parsing with a vulnerable version. `isPatchedXlsxVersion(version)` performs the same check.
 
 ## Public API
 

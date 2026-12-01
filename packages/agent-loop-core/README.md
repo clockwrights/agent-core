@@ -121,6 +121,7 @@ interface ToolAgentInput extends ToolAgentLimits {
   resumeFrom?: RunState;                          // continue a saved run (see tool-agent-runtime)
   beforeToolCall?; afterToolCall?;               // tool approval hooks (see tool-agent-runtime)
   approvals?: Record<string, ToolApproval>;       // decisions for resumeFrom's interrupted calls
+  output?: StructuredOutputOptions;               // typed final answer (see "Structured output" below)
 }
 
 interface ToolAgentLimits {                        // same meaning as in tool-agent-runtime
@@ -133,12 +134,13 @@ interface ToolAgentOutput {
   text: string;
   toolCalls: Array<{ name: string; args: unknown; isError: boolean }>;
   usage?: AgentUsage;          // tokens + USD cost, summed over the run
-  endReason?: AgentEndReason;  // completed | terminated | max_turns | max_tool_calls | budget | stop_condition | aborted | error
+  endReason?: AgentEndReason;  // completed | terminated | max_turns | max_tool_calls | budget | stop_condition | aborted | error | interrupted | output_missing
   errorMessage?: string;
   turns?: number;              // model calls made by this call
   state?: RunState;            // serializable run state; pass back as resumeFrom
   interruptions?: ToolInterruption[]; // calls waiting for approval when endReason is "interrupted"
   compactions?: number;        // compactions of the transcript during this call
+  output?: unknown;            // validated final answer, with input.output (structured output)
 }
 ```
 
@@ -176,7 +178,8 @@ output?.usage;     // tokens and cost
 - `input.reasoning` overrides the adapter's `reasoning` for that call; `"off"` disables extended thinking.
 - `prepareStep` (adapter option) is passed to every run — for example `createToolResultClearing()` (below).
 - `compaction` (adapter option) is passed to every run: older turns are replaced by a summary when the prompt reaches the trigger (default 85% of the context window). `compactions` in the output counts them. See [Managing context](#managing-context).
-- `metadata()` returns `{ enabled: true, supports: { limits: true, usage: true, events: true, modelSelection, runState: true, approvals: true, compaction: true } }`, where `modelSelection` is true for the function form of `model`.
+- **Structured output:** `input.output` (tool-agent-runtime's `output`: `{ schema, toolName?, description?, maxRetries? }`) is forwarded. The run ends when the model calls the final-answer tool with valid arguments, and `output.output` carries them. `endReason: "output_missing"` means no valid answer after the reminders.
+- `metadata()` returns `{ enabled: true, supports: { limits: true, usage: true, events: true, modelSelection, runState: true, approvals: true, compaction: true, structuredOutput: true } }`, where `modelSelection` is true for the function form of `model`.
 
 ### `runDocumentAgentLoop({ llm, adapter, createRuntimeContext?, onProgress? })`
 

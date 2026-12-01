@@ -37,6 +37,8 @@ export interface RunState {
   interruptions?: ToolInterruption[];
   /** Compactions of this run's transcript, oldest first (see `ToolAgentRunInput.compaction`). */
   compactions?: CompactionRecord[];
+  /** The validated final answer (see `ToolAgentRunInput.output`), once the model gave one. */
+  output?: unknown;
 }
 
 export interface ToolInterruption {
@@ -213,6 +215,7 @@ export function parseRunState(input: string | unknown): RunState {
   if (s.compactions !== undefined) {
     state.compactions = (s.compactions as CompactionRecord[]).map((entry) => ({ ...entry }));
   }
+  if (s.output !== undefined) state.output = s.output;
   return state;
 }
 

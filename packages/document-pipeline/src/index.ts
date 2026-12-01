@@ -18,3 +18,4 @@ export * from "./citations.js";
 export * from "./assemble.js";
 export * from "./review.js";
 export * from "./zip.js";
+export { MIN_XLSX_VERSION, XLSX_INSTALL_URL, isPatchedXlsxVersion } from "./xlsx.js";

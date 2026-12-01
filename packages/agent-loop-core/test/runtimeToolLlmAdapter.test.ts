@@ -77,7 +77,7 @@ test("metadata reports full support", () => {
   const adapter = adapterFor(script());
   assert.deepEqual(adapter.metadata(), {
     enabled: true,
-    supports: { limits: true, usage: true, events: true, modelSelection: false, runState: true, approvals: true, compaction: true }
+    supports: { limits: true, usage: true, events: true, modelSelection: false, runState: true, approvals: true, compaction: true, structuredOutput: true }
   });
   const routed = createRuntimeToolLlmAdapter({ model: () => script().model });
   assert.equal(routed.metadata().supports?.modelSelection, true, "function form can honour input.model");
@@ -497,6 +497,20 @@ test("approvals: a denied call is reported as an error tool call", async () => {
 // ---------------------------------------------------------------------------
 // Compaction
 // ---------------------------------------------------------------------------
+
+test("structured output: input.output reaches the run and the validated answer comes back", async () => {
+  const Answer = Type.Object({ verdict: Type.String() });
+  const replay = script(replyToolCalls([{ name: "final_answer", id: "f", arguments: { verdict: "ok" } }]));
+  const output = (await adapterFor(replay).runToolAgent(baseInput({ output: { schema: Answer } }))) as ToolAgentOutput;
+  assert.equal(output.endReason, "completed");
+  assert.deepEqual(output.output, { verdict: "ok" });
+  assert.deepEqual(output.state?.output, { verdict: "ok" });
+
+  const missing = script(replyText("no"), replyText("still no"));
+  const none = (await adapterFor(missing).runToolAgent(baseInput({ output: { schema: Answer, maxRetries: 1 } }))) as ToolAgentOutput;
+  assert.equal(none.endReason, "output_missing");
+  assert.equal(none.output, undefined);
+});
 
 test("compaction: the adapter option reaches every run and the output counts compactions", async () => {
   const usage = { usage: { input: 600, output: 10 } };
