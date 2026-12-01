@@ -31,28 +31,27 @@ const BASE = {
 // Loading and resolution
 // ---------------------------------------------------------------------------
 
-test("fallbacks: alias first, order kept, duplicates and the primary removed", () => {
+test("fallbacks: order kept, duplicates and the primary removed", () => {
   const cfg = load({
     ...BASE,
-    components: { x: { profile: "a", fallback: "b", fallbacks: ["c", "b", "a", "d"] } },
+    components: { x: { profile: "a", fallbacks: ["c", "b", "a", "c", "d"] }, y: { profile: "c" } },
   })!;
-  assert.deepEqual(cfg.components!.x, { profile: "a", fallback: "b", fallbacks: ["c", "b", "a", "d"] });
+  assert.deepEqual(cfg.components!.x, { profile: "a", fallbacks: ["c", "b", "a", "c", "d"] });
   const resolved = resolveComponentRouting(cfg, "x")!;
-  assert.deepEqual(resolved.fallbacks.map((p) => p.name), ["b", "c", "d"]);
-  assert.equal(resolved.fallback!.name, "b", "fallback stays the first of the chain");
+  assert.deepEqual(resolved.fallbacks.map((p) => p.name), ["c", "b", "d"]);
+  assert.equal(resolved.retry, undefined);
+  assert.equal(resolved.loadBalance, undefined);
+  assert.equal("fallback" in resolved, false, "no single-fallback field");
+  assert.deepEqual(resolveComponentRouting(cfg, "y")!.fallbacks, []);
+  assert.deepEqual(resolveComponentRouting(cfg, "unknown-component")!.fallbacks, []);
 });
 
-test("fallbacks: old single-fallback configs resolve exactly as before", () => {
-  const cfg = load({ ...BASE, components: { x: { profile: "a", fallback: "b" }, y: { profile: "c" } } })!;
-  assert.deepEqual(cfg.components, { x: { profile: "a", fallback: "b" }, y: { profile: "c" } });
-  const x = resolveComponentRouting(cfg, "x")!;
-  assert.equal(x.primary.name, "a");
-  assert.equal(x.fallback!.name, "b");
-  assert.deepEqual(x.fallbacks.map((p) => p.name), ["b"]);
-  assert.equal(x.retry, undefined);
-  assert.equal(x.loadBalance, undefined);
-  assert.equal(resolveComponentRouting(cfg, "y")!.fallback, null);
-  assert.deepEqual(resolveComponentRouting(cfg, "unknown-component")!.fallbacks, []);
+test("fallbacks: the removed `fallback` key is reported with its replacement and ignored", (t) => {
+  const warn = silence(t);
+  const cfg = load({ ...BASE, components: { x: { profile: "a", fallback: "b" } } })!;
+  assert.deepEqual(cfg.components!.x, { profile: "a" });
+  assert.ok(warnings(warn).some((w) => /"x" uses "fallback", which is no longer a routing field; use "fallbacks": \["b"\]/.test(w)));
+  assert.throws(() => load({ ...BASE, components: { x: { profile: "a", fallback: "b" } } }, true), /no longer a routing field/);
 });
 
 test("retry and loadBalance are validated and resolved", () => {
@@ -147,7 +146,7 @@ test("requires: checked against primary, load-balance targets and fallbacks that
     defaultProfile: "vision",
     components: {
       ok: { profile: "vision", fallbacks: ["vision2", "unknown"], requires: ["vision"] },
-      badFallback: { profile: "vision", fallback: "text", fallbacks: ["text", "vision2"], requires: ["vision"] },
+      badFallback: { profile: "vision", fallbacks: ["text", "vision2"], requires: ["vision"] },
       badPrimary: { profile: "text", requires: ["vision"] },
       badTarget: { profile: "vision", loadBalance: [{ profile: "vision" }, { profile: "text" }], requires: ["vision", "tools"] },
     },
@@ -179,39 +178,22 @@ const routingConfig = (components: LlmRoutingConfig["components"]): LlmRoutingCo
   components,
 });
 
-test("router: old withFailover callers with one fallback get exactly the old call", () => {
-  const calls: Array<[string, string]> = [];
-  const router = createLlmRouter<Provider>(routingConfig({ x: { profile: "a", fallback: "b" }, y: { profile: "c" } }), {
-    factory,
-    withFailover: (primary, fallback) => {
-      calls.push([primary.id, fallback.id]);
-      return { id: `${primary.id}>${fallback.id}` };
-    },
-  });
-  assert.equal(router.forComponent("x").id, "a>b");
+test("router: without withFallbacks every component gets only its primary", () => {
+  const router = createLlmRouter<Provider>(routingConfig({ x: { profile: "a", fallbacks: ["b", "c"] }, y: { profile: "c" } }), { factory });
+  assert.equal(router.forComponent("x").id, "a");
   assert.equal(router.forComponent("y").id, "c");
-  assert.deepEqual(calls, [["a", "b"]]);
 });
 
-test("router: several fallbacks chain through withFailover right to left", () => {
-  const router = createLlmRouter<Provider>(routingConfig({ x: { profile: "a", fallbacks: ["b", "c", "d"] } }), {
-    factory,
-    withFailover: (primary, fallback) => ({ id: `(${primary.id}>${fallback.id})` }),
-  });
-  assert.equal(router.forComponent("x").id, "(a>(b>(c>d)))");
-});
-
-test("router: withFallbacks sees the whole chain and retry, and wins over withFailover", () => {
+test("router: withFallbacks sees the whole chain and retry", () => {
   const seen: unknown[] = [];
   const router = createLlmRouter<Provider>(
     routingConfig({
-      x: { profile: "a", fallback: "b", fallbacks: ["c"], retry: { maxAttempts: 2 } },
+      x: { profile: "a", fallbacks: ["b", "c"], retry: { maxAttempts: 2 } },
       retryOnly: { profile: "d", retry: { maxAttempts: 3 } },
       plain: { profile: "c" },
     }),
     {
       factory,
-      withFailover: () => assert.fail("withFallbacks takes precedence"),
       withFallbacks: (primary, fallbacks, context) => {
         seen.push({ primary: primary.id, fallbacks: fallbacks.map((f) => f.id), ...context, profiles: context.profiles.map((p) => p.name) });
         return { id: "wrapped" };
@@ -228,11 +210,11 @@ test("router: withFallbacks sees the whole chain and retry, and wins over withFa
 });
 
 test("router: withLoadBalance wraps weighted primaries; ignored when not supplied", () => {
-  const config = routingConfig({ x: { profile: "a", loadBalance: [{ profile: "a", weight: 3 }, { profile: "b" }], fallback: "c" } });
+  const config = routingConfig({ x: { profile: "a", loadBalance: [{ profile: "a", weight: 3 }, { profile: "b" }], fallbacks: ["c"] } });
   const router = createLlmRouter<Provider>(config, {
     factory,
     withLoadBalance: (targets) => ({ id: targets.map((t) => `${t.provider.id}*${t.weight}`).join("|") }),
-    withFailover: (primary, fallback) => ({ id: `${primary.id}>${fallback.id}` }),
+    withFallbacks: (primary, fallbacks) => ({ id: [primary.id, ...fallbacks.map((f) => f.id)].join(">") }),
   });
   assert.equal(router.forComponent("x").id, "a*3|b*1>c", "the balanced group is the primary of the chain");
 

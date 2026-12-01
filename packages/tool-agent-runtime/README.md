@@ -155,7 +155,7 @@ interface AgentTool<TParameters, TDetails = any> extends Tool<TParameters> {
 ```
 
 - `label` — human-readable label for UI / progress messages.
-- `prepareArguments` — optional shim applied **before** schema validation. Useful for adapting legacy or LLM-produced argument shapes.
+- `prepareArguments` — optional shim applied **before** schema validation. Useful for adapting other argument shapes, such as ones a model tends to produce.
 - `execute` — throws on failure rather than encoding errors in `content`; the loop converts thrown errors into `isError: true` tool-result messages.
 - `context` (fifth argument, set by the runtime; tools may ignore it) — `{ toolCallId, turn, sessionId?, request? }`. `request` is the model call that produced the tool call, exactly as it was sent: `{ model, reasoning?, systemPrompt, tools, messages }`, after any `prepareStep` override. `messages` ends with the message before the assistant reply that holds the call. It is a frozen snapshot shared by every tool of the batch. `request` is absent for pending calls run from a saved state before this invocation's first model call. A tool can use it to see the conversation, or to start a related model call that reuses the provider's prompt cache (same tools, system prompt, session id and message prefix). Callers outside the runtime may omit `context`; wrappers should pass it on.
 - `executionMode` — `"sequential"` forces the entire batch to run one tool at a time (or, with `toolBatchStrategy: "sequential-barriers"`, makes the tool run alone at its position in the batch); `"parallel"` (default) lets the batch run concurrently (bounded by `maxParallelTools` when set).

@@ -100,11 +100,6 @@ export type LlmRoutingTarget = {
 export type ComponentRouting = {
   /** Profile used as primary for this component. */
   profile: string;
-  /**
-   * Single fallback profile, tried only on thrown errors from the primary.
-   * Kept as an alias: it is treated as the first entry of `fallbacks`.
-   */
-  fallback?: string;
   /** Ordered fallback chain, tried in order after the primary fails. */
   fallbacks?: string[];
   /** Retry policy applied to each target before moving to the next. */
@@ -179,7 +174,7 @@ export type LoadLlmRoutingOptions = {
 
 /**
  * Load the routing config. Returns `null` when neither source is present, so
- * callers can fall back to a legacy single-LLM path.
+ * callers can fall back to their own single-LLM setup.
  *
  * Priority (file wins):
  *   1. config/llm-profiles.json
@@ -188,7 +183,7 @@ export type LoadLlmRoutingOptions = {
  * Default (non-strict): validation issues (missing default profile, dangling
  * component references, malformed JSON, missing env vars) are reported via
  * `console.warn`; fatal ones make the function return `null` so the caller
- * starts on the legacy path rather than failing. With `strict: true` every
+ * starts on its single-LLM setup rather than failing. With `strict: true` every
  * such issue throws `LlmProfilesConfigError`.
  */
 export function loadLlmRoutingConfig(
@@ -221,7 +216,7 @@ export function loadLlmRoutingConfig(
   try {
     raw = JSON.parse(text);
   } catch (err) {
-    report(`failed to parse ${source.label}${describeParseErrorLocation(err)}; falling back to legacy single-LLM config.`);
+    report(`failed to parse ${source.label}${describeParseErrorLocation(err)}; falling back to the single-LLM setup.`);
     return null;
   }
 
@@ -236,7 +231,7 @@ export function loadLlmRoutingConfig(
 // ---------------------------------------------------------------------------
 
 /**
- * Resolve a component identifier to its primary profile and optional fallback.
+ * Resolve a component identifier to its primary profile and fallback chain.
  * Falls back to the default profile when no component-specific routing exists.
  * Returns `null` for primary if neither the component nor the default profile
  * resolves (caller should treat this as misconfiguration).
@@ -256,7 +251,7 @@ export function resolveComponentRouting(
     .map((name) => profilesByName.get(name))
     .filter((p): p is LlmProfile => p !== undefined);
 
-  const resolved: ResolvedComponentRouting = { primary, fallback: fallbacks[0] ?? null, fallbacks };
+  const resolved: ResolvedComponentRouting = { primary, fallbacks };
   if (routing?.retry) resolved.retry = routing.retry;
   if (routing?.loadBalance) {
     const targets = routing.loadBalance
@@ -269,20 +264,17 @@ export function resolveComponentRouting(
 
 export type ResolvedComponentRouting = {
   primary: LlmProfile;
-  /** First fallback, or null. Same as `fallbacks[0]`; kept for existing callers. */
-  fallback: LlmProfile | null;
-  /** Ordered fallback chain (`fallback` alias first, duplicates removed). */
+  /** Ordered fallback chain (duplicates and the primary removed). */
   fallbacks: LlmProfile[];
   retry?: LlmRetryPolicy;
   /** Weighted primaries (weights default to 1). Includes `primary`. */
   loadBalance?: Array<{ profile: LlmProfile; weight: number }>;
 };
 
-/** `fallback` alias first, then `fallbacks`, without duplicates or the primary. */
+/** `fallbacks` without duplicates or the primary. */
 function fallbackNames(routing: ComponentRouting | undefined): string[] {
   if (!routing) return [];
-  const names = [...(routing.fallback ? [routing.fallback] : []), ...(routing.fallbacks ?? [])];
-  return [...new Set(names)].filter((name) => name !== routing.profile);
+  return [...new Set(routing.fallbacks ?? [])].filter((name) => name !== routing.profile);
 }
 
 // ---------------------------------------------------------------------------
@@ -462,16 +454,15 @@ function validateConfig(raw: unknown, source: "file" | "env", report: Reporter):
       }
       const r = routing as Record<string, unknown>;
       const profile = r["profile"];
-      const fallback = r["fallback"];
       if (typeof profile !== "string" || !profileNames.has(profile)) {
         report(`component "${componentId}" references unknown profile "${String(profile)}"; ignoring.`);
         continue;
       }
       const validated: ComponentRouting = { profile };
-      if (fallback !== undefined && (typeof fallback !== "string" || !profileNames.has(fallback))) {
-        report(`component "${componentId}" references unknown fallback "${String(fallback)}"; dropping fallback.`);
-      } else if (typeof fallback === "string") {
-        validated.fallback = fallback;
+      if (r["fallback"] !== undefined) {
+        report(
+          `component "${componentId}" uses "fallback", which is no longer a routing field; use "fallbacks": [${JSON.stringify(String(r["fallback"]))}]. Ignoring it.`,
+        );
       }
       const fallbacks = validateFallbacks(r["fallbacks"], componentId, profileNames, report);
       if (fallbacks) validated.fallbacks = fallbacks;
@@ -660,7 +651,6 @@ function checkRequiredCapabilities(
     decided.set(name, lacking.length === 0);
     return lacking.length === 0;
   };
-  if (routing.fallback !== undefined && !keep(routing.fallback)) delete routing.fallback;
   if (routing.fallbacks) {
     const kept = routing.fallbacks.filter(keep);
     if (kept.length > 0) routing.fallbacks = kept;

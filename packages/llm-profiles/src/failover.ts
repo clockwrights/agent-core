@@ -6,8 +6,6 @@
 // your provider around the result. They are also what an app can use inside
 // the router's `withFallbacks` / `withLoadBalance` options.
 //
-// Named `createFailover` (not `withFailover`) so it does not clash with the
-// router's existing `withFailover` option.
 // ---------------------------------------------------------------------------
 
 import type { LlmRetryPolicy } from "./profiles.js";

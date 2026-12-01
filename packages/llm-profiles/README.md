@@ -57,8 +57,7 @@ type LlmProfile = {
 
 type ComponentRouting = {
   profile: string;           // primary profile name
-  fallback?: string;         // optional fallback profile name (alias: first entry of `fallbacks`)
-  fallbacks?: string[];      // ordered fallback chain
+  fallbacks?: string[];      // ordered fallback chain, tried after the primary fails
   retry?: {                  // applied to each target before moving to the next
     maxAttempts?: number;    // total attempts per target, default 1
     backoffMs?: number;      // first retry delay, doubles per retry, default 0
@@ -79,7 +78,7 @@ type LlmRoutingConfig = {
 
 `thinkingLevel` is intentionally `string` rather than a closed union — keeps the schema runtime-agnostic. Apps narrow to their concrete enum when converting.
 
-All routing fields beyond `profile` and `fallback` are optional; configs without them load and route exactly as before. Invalid values are dropped with a warning (or throw with `strict: true`).
+All routing fields beyond `profile` are optional. Invalid values are dropped with a warning (or throw with `strict: true`). The single `fallback` key of 0.1.x no longer exists: a component that still sets it gets a warning naming the replacement (`"fallbacks": ["name"]`), and the key is ignored (in strict mode it throws).
 
 **Capabilities and `requires`.** A component can list the capabilities it needs (`"requires": ["vision"]`). At load time every profile it can route to — primary, `loadBalance` targets, fallbacks — is checked, but only if that profile declares `capabilities` (a missing key counts as `false`). A fallback that lacks a capability is dropped; a primary or load-balance target is reported and kept. In strict mode any mismatch throws.
 
@@ -141,8 +140,7 @@ function resolveComponentRouting(
   componentId: string,
 ): {
   primary: LlmProfile;
-  fallback: LlmProfile | null;        // = fallbacks[0], kept for existing callers
-  fallbacks: LlmProfile[];            // `fallback` first, then `fallbacks`, duplicates and the primary removed
+  fallbacks: LlmProfile[];            // in order, duplicates and the primary removed
   retry?: LlmRetryPolicy;
   loadBalance?: { profile: LlmProfile; weight: number }[];
 } | null;
@@ -157,7 +155,6 @@ function createLlmRouter<P>(
   config: LlmRoutingConfig,
   options: {
     factory: (profile: LlmProfile) => P;
-    withFailover?: (primary: P, fallback: P) => P;
     withFallbacks?: (primary: P, fallbacks: P[], context: { componentId: string; retry?: LlmRetryPolicy; profiles: LlmProfile[] }) => P;
     withLoadBalance?: (targets: { provider: P; weight: number; profile: LlmProfile }[]) => P;
   },
@@ -169,8 +166,7 @@ type LlmRouter<P> = {
 ```
 
 - `factory` constructs a `P` (your app's provider type) from a profile. Memoised per profile name — one call per unique profile, even when many components share it.
-- `withFailover` wraps `(primary, fallback)` only when the component declares a `fallback`. Apps decide failover semantics for *their* provider interface (which methods to wrap, what counts as failure). Omit it and components with a fallback still receive only the primary instance. With one fallback the call is exactly as before; with several `fallbacks` it is chained right to left: `withFailover(primary, withFailover(fb1, fb2))`.
-- `withFallbacks` (optional) wraps the whole chain at once and also receives `retry`; it takes precedence over `withFailover` and is called when the component has fallbacks or a `retry` policy.
+- `withFallbacks` (optional) wraps the primary and its fallback chain into one provider, and also receives `retry`. It is called when the component has fallbacks or a `retry` policy. Apps decide failover semantics for *their* provider interface (which methods to wrap, what counts as failure); `createFailover` (below) is a ready-made one. Omit it and every component receives only its primary instance.
 - `withLoadBalance` (optional) wraps the `loadBalance` targets into one provider, which then acts as the primary of the chain. Without it, `loadBalance` is ignored.
 
 ---
@@ -181,7 +177,7 @@ type LlmRouter<P> = {
 |---|---|---|
 | `config/llm-profiles.json` | 1 (highest) | Local development, self-hosted servers. Use `${ENV_VAR}` interpolation to keep API keys out of the file. |
 | `LLM_PROFILES_JSON` env var (raw JSON string) | 2 | Containerised deployments where mounting a config file is awkward. |
-| _(neither)_ | 3 | Loader returns `null`; caller falls back to its legacy single-LLM path. |
+| _(neither)_ | 3 | Loader returns `null`; the caller uses its own single-LLM setup. |
 
 ---
 
@@ -199,8 +195,8 @@ type LlmRouter<P> = {
   "defaultProfile": "primary",
   "components": {
     "main-agent":               { "profile": "primary" },
-    "document-pipeline":        { "profile": "fast-text", "fallback": "primary" },
-    "document-pipeline.tier-c": { "profile": "vision",    "fallback": "primary" }
+    "document-pipeline":        { "profile": "fast-text", "fallbacks": ["primary"] },
+    "document-pipeline.tier-c": { "profile": "vision",    "fallbacks": ["primary"] }
   }
 }
 ```
@@ -210,13 +206,13 @@ Bootstrap example (in your consumer app):
 ```ts
 const config = loadLlmRoutingConfig();
 if (!config) {
-  // legacy single-LLM path
+  // no routing config: one LLM for everything
   return createLlmProvider();
 }
 
 const router = createLlmRouter<LlmProvider>(config, {
   factory: (profile) => createLlmProvider(profileToRuntimeConfig(profile)),
-  withFailover: (primary, fallback) => new RoutingLlmProvider(primary, fallback),
+  withFallbacks: (primary, fallbacks) => new RoutingLlmProvider(primary, fallbacks),
 });
 
 const mainLlm       = router.forComponent("main-agent");
@@ -230,7 +226,7 @@ Component identifiers are app-defined — strings in the config — so a differe
 
 ## Failover semantics
 
-The router calls `withFailover(primary, fallback)` once per component. **What counts as a failure is up to the wrapper.** A simple wrapper that catches thrown errors might be enough; an app that also wants to retry on empty / low-confidence responses supplies a richer wrapper without touching this package.
+The router calls `withFallbacks(primary, fallbacks, context)` once per component that has fallbacks or a retry policy. **What counts as a failure is up to the wrapper.** A simple wrapper that catches thrown errors might be enough; an app that also wants to retry on empty / low-confidence responses supplies a richer wrapper without touching this package.
 
 Provider construction is memoised per profile name, so multiple components pointing at the same profile share one underlying client.
 
@@ -253,14 +249,13 @@ const router = createLlmRouter<Generate>(config, {
 
 - `createFailover(primary, fallbacks, { retry?, shouldFallback?, onAttemptFailed?, sleep? })` tries the primary, retries per `retry` (doubling `backoffMs`, capped by `maxBackoffMs`), then moves through the fallbacks in order and rethrows the last error if all fail. By default every error moves on; with `retry.onStatusCodes` only errors with those statuses do (`status`, `statusCode` or `response.status`, see `getErrorStatus`); `shouldFallback` overrides both. `retry.timeoutMs` turns a slow attempt into a `FailoverTimeoutError` (the underlying call is not cancelled).
 - `pickWeighted(targets, random?)` and `createLoadBalancer(targets, random?)` pick by weight (default 1); inject `random` for deterministic tests.
-- The helper is named `createFailover` so it does not clash with the router's `withFailover` option.
 
 ## Exported types
 
 Types not shown elsewhere in this README, by area:
 
-- **Profiles:** `LlmCapabilities` (`{ vision?, documents?, tools?, reasoning?, …custom }`), `LlmPricing` (USD per million tokens: `{ input, output, cacheRead?, cacheWrite? }`, same keys as pi-ai's `Model.cost`), `LlmRoutingTarget` (`{ profile, weight? }`, a load-balance entry) and `ResolvedComponentRouting` (`{ primary, fallback, fallbacks, retry?, loadBalance? }`).
-- **Loading and routing:** `LoadLlmRoutingOptions` (`{ filePath?, env?, readFile?, strict? }`), `CreateLlmRouterOptions<P>` (`{ factory, withFailover?, withFallbacks?, withLoadBalance? }`) and `FallbackContext` (`{ componentId, retry?, profiles }`, passed to `withFallbacks`).
+- **Profiles:** `LlmCapabilities` (`{ vision?, documents?, tools?, reasoning?, …custom }`), `LlmPricing` (USD per million tokens: `{ input, output, cacheRead?, cacheWrite? }`, same keys as pi-ai's `Model.cost`), `LlmRoutingTarget` (`{ profile, weight? }`, a load-balance entry) and `ResolvedComponentRouting` (`{ primary, fallbacks, retry?, loadBalance? }`).
+- **Loading and routing:** `LoadLlmRoutingOptions` (`{ filePath?, env?, readFile?, strict? }`), `CreateLlmRouterOptions<P>` (`{ factory, withFallbacks?, withLoadBalance? }`) and `FallbackContext` (`{ componentId, retry?, profiles }`, passed to `withFallbacks`).
 - **Failover helpers:** `CreateFailoverOptions` (`{ shouldFallback?, retry?, onAttemptFailed?, sleep?, … }`), `FailoverAttempt` (`{ targetIndex, attempt, error, next }`, passed to `onAttemptFailed`), `WeightedTarget<T>` (`{ target, weight? }`) and `AsyncFn<A, R>`.
 
 ## License
