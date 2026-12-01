@@ -48,6 +48,8 @@ export type AgentUsage = Usage;
  *   `stopWhen` / `beforeToolCall` / `afterToolCall` / `onCheckpoint` hook threw.
  * - `interrupted`: `beforeToolCall` asked for approval; the state lists the
  *   calls in `interruptions`; resume with `approvals`.
+ * - `output_missing`: with `output`, the model stopped without a valid final
+ *   answer more often than `output.maxRetries` allows.
  *
  * New reasons may be added in later versions; treat unknown values as "ended".
  */
@@ -60,7 +62,8 @@ export type AgentEndReason =
   | "stop_condition"
   | "aborted"
   | "error"
-  | "interrupted";
+  | "interrupted"
+  | "output_missing";
 
 /** A tool call as the approval hooks see it: arguments are validated (after `prepareArguments` and coercion). */
 export interface ToolCallInfo {
@@ -251,6 +254,8 @@ export type AgentEvent =
       errorMessage?: string;
       /** Serializable state of the run; pass as `resumeFrom` to continue. Always set by runToolAgent. */
       state?: RunState;
+      /** The validated final answer, with `output` set on the run and a final answer given. */
+      output?: unknown;
     }
   | { type: "turn_start" }
   | {

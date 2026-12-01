@@ -32,6 +32,8 @@ export interface ToolAgentRuntimeMetadata {
     runState?: boolean;
     approvals?: boolean;
     compaction?: boolean;
+    /** `output` on the input and `output` on the output (structured final answer). */
+    structuredOutput?: boolean;
   };
 }
 
@@ -137,6 +139,13 @@ export interface ToolAgentInput extends ToolAgentLimits {
   afterToolCall?: ToolAgentRunInput["afterToolCall"];
   /** Human decisions for the interrupted calls of `resumeFrom`, keyed by tool-call id. */
   approvals?: Record<string, ToolApproval>;
+  /**
+   * Structured final output (tool-agent-runtime's `output`): the run ends
+   * when the model calls the final-answer tool with arguments matching
+   * `output.schema`, and the output carries them. Adapters that cannot
+   * honour it SHOULD report `supports.structuredOutput: false` (or omit it).
+   */
+  output?: ToolAgentRunInput["output"];
 }
 
 export interface ToolAgentOutput {
@@ -160,4 +169,6 @@ export interface ToolAgentOutput {
   interruptions?: ToolInterruption[];
   /** Compactions of the transcript during this call (see the adapter's `compaction` option). */
   compactions?: number;
+  /** The validated final answer, with `output` on the input and a final answer given. */
+  output?: unknown;
 }

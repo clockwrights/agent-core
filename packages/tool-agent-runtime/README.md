@@ -128,10 +128,11 @@ Run a multi-turn tool loop from a prompt, a prior conversation (`messages`) or a
 | `afterToolCall` | `(ctx) => ToolResultOverride \| undefined`? | Sees each executed call's result and may replace it before the model sees it. |
 | `approvals` | `Record<string, ToolApproval>?` | Decisions for the interrupted calls of `resumeFrom`, keyed by tool-call id. |
 | `compaction` | `CompactionOptions?` | Replace older turns with a summary when the prompt grows too large. See [Compaction](#compaction). |
+| `output` | `StructuredOutputOptions?` | Typed final answer: the run ends when the model calls a schema-validated final-answer tool. See [Structured final output](#structured-final-output). |
 
 Limits are validated up front: a non-positive or non-integer value rejects with a `RangeError` before any event is emitted.
 
-`runToolAgent` returns `Promise<void>`; all output is delivered through the `emit` callback (`AgentEventSink`), and `agent_end.state` carries the run's state. `runAgent` returns `Promise<RunResult>`: `{ state, reason, usage, messages, text, errorMessage? }`, where `text` is the last assistant message's text.
+`runToolAgent` returns `Promise<void>`; all output is delivered through the `emit` callback (`AgentEventSink`), and `agent_end.state` carries the run's state. `runAgent` returns `Promise<RunResult>`: `{ state, reason, usage, messages, text, errorMessage?, output? }`, where `text` is the last assistant message's text and `output` the validated final answer (with `output` set).
 
 ### `AgentTool`
 
@@ -188,7 +189,7 @@ Stream of lifecycle, message, and tool events:
 | `compact_boundary` | The transcript was compacted before a model call: `{ trigger, turn, tokensBefore, tokensAfter, removedMessages, summaryIndex, keptMessages, summary, usage }`. |
 | `compaction_failed` | The summariser failed: `{ trigger, turn, error }`. The run continues uncompacted. |
 
-`AgentEndReason`: `completed` (answered without tools) · `terminated` (every result had `terminate: true`) · `max_turns` · `max_tool_calls` · `budget` · `stop_condition` · `aborted` · `error` (also when a `prepareStep` / `stopWhen` / `beforeToolCall` / `afterToolCall` / `onCheckpoint` hook throws) · `interrupted` (a tool call waits for approval). New reasons may be added; treat unknown values as "ended".
+`AgentEndReason`: `completed` (answered without tools) · `terminated` (every result had `terminate: true`) · `max_turns` · `max_tool_calls` · `budget` · `stop_condition` · `aborted` · `error` (also when a `prepareStep` / `stopWhen` / `beforeToolCall` / `afterToolCall` / `onCheckpoint` hook throws) · `interrupted` (a tool call waits for approval) · `output_missing` (with `output`: no valid final answer after `maxRetries` reminders). New reasons may be added; treat unknown values as "ended".
 
 `AgentUsage` is pi-ai's `Usage`: `input`, `output`, `cacheRead`, `cacheWrite`, `totalTokens` and `cost` (USD, computed by pi-ai from the model's pricing). Providers that report no usage count as zero.
 
@@ -271,7 +272,7 @@ const saved = parseRunState(await db.load(runId));
 const next = await runAgent({ systemPrompt, model, tools, resumeFrom: saved, prompt: "Now book it", maxTurns: 20 });
 ```
 
-- **`RunState`** is `{ version: 1, messages, turns, toolCallsExecuted, usage, endReason?, errorMessage?, metadata?, interruptions?, compactions? }` (`RUN_STATE_VERSION` is the current version; `interruptions` is set when the run ended `interrupted`, see [Tool approval hooks](#tool-approval-hooks); `compactions` lists the run's compactions, see [Compaction](#compaction)): progress only. Model, tools, API keys, system prompt, hooks and limits are not in it — pass them on every call. `metadata` is yours; the runtime copies it through.
+- **`RunState`** is `{ version: 1, messages, turns, toolCallsExecuted, usage, endReason?, errorMessage?, metadata?, interruptions?, compactions?, output? }` (`RUN_STATE_VERSION` is the current version; `output` is the final answer once given; `interruptions` is set when the run ended `interrupted`, see [Tool approval hooks](#tool-approval-hooks); `compactions` lists the run's compactions, see [Compaction](#compaction)): progress only. Model, tools, API keys, system prompt, hooks and limits are not in it — pass them on every call. `metadata` is yours; the runtime copies it through.
 - **`serializeRunState(state)`** returns JSON text and throws `RunStateError` if anything would be lost in JSON (functions, `Date`/`Map` and other class instances, `NaN`, `undefined` inside arrays, cycles), naming the path and the tool. Tools whose results should survive a resume must return JSON-safe `details`.
 - **`parseRunState(jsonOrValue)`** validates and copies; a state from a newer runtime (`version` > 1) is rejected with a clear error.
 - **Starting transcript:** `prompt` alone works as before. `messages` continues a conversation with counters at zero; add `prompt` to append a new user turn. `resumeFrom` continues a saved run with counters and usage carried over. `messages` + `resumeFrom` together, or none of `prompt`/`messages`/`resumeFrom`, is a `RangeError`.
@@ -280,6 +281,23 @@ const next = await runAgent({ systemPrompt, model, tools, resumeFrom: saved, pro
 - **Turn numbers continue:** `prepareStep`/`stopWhen` see `turn = state.turns + 1`; `steps` holds only this invocation's steps.
 - **Tool calls may run again after a crash.** Calls that already have a result are never re-run, but a tool that finished its work without its result being saved will run again on resume. Make side-effecting tools idempotent, for example by keying on the `toolCallId` they receive (stable across resumes).
 - **Checkpoints:** `onCheckpoint` is awaited after each step that continues the run (before the next model call) and once at the end, so a durability layer can persist before the loop moves on.
+
+## Structured final output
+
+Pass `output` to get a typed final answer instead of free text:
+
+```ts
+const Verdict = Type.Object({ decision: Type.Union([Type.Literal("approve"), Type.Literal("reject")]), reason: Type.String() });
+
+const result = await runAgent({ systemPrompt, model, tools, prompt, output: { schema: Verdict } });
+if (result.reason === "completed") use(result.output as Static<typeof Verdict>);
+```
+
+- The runtime adds a tool (default name `final_answer`, `DEFAULT_OUTPUT_TOOL_NAME`) whose parameters are `output.schema`. It is offered on every model call, even when `prepareStep` narrows `activeTools`. A name that clashes with one of the run's tools is a `RangeError`.
+- A call with **valid** arguments ends the run with reason `completed` after its batch (other tools in the same batch still run). The arguments, validated and coerced like any tool's, become `RunResult.output`, `agent_end.output` and `RunState.output`. The latter survives a JSON round trip and resume.
+- A **text-only reply** gets a reminder user message (`outputReminder(toolName)`) and the run continues. A call with **invalid** arguments gets the usual validation error result. Both count as retries. After `maxRetries` (default 2, `DEFAULT_OUTPUT_MAX_RETRIES`; `0` gives none), the run ends with reason `output_missing`. Turn and budget limits apply as usual.
+- `toolName` and `description` customise the tool. `createOutputTool(options)` builds it, if you need it outside a run.
+- Without `output`, nothing changes: no extra tool, and a text-only reply ends the run with `completed`.
 
 ## Compaction
 
@@ -373,6 +391,8 @@ A cassette stores model responses plus a small fingerprint of each request (mess
 ## Exported types
 
 Types not shown elsewhere in this README, by area:
+
+- `StructuredOutputOptions` — `{ schema, toolName?, description?, maxRetries? }`, the `output` option (see [Structured final output](#structured-final-output)).
 
 - `ToolCallInfo` — `{ id, name, arguments }`, a tool call as the approval hooks see it (arguments already validated).
 - `ToolExecutionContext` — the fifth argument of `execute`; `ToolExecutionRequest` — its `request` field (see `AgentTool`).
