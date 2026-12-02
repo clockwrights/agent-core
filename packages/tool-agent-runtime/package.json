@@ -27,6 +27,9 @@
     "typecheck": "tsc -p tsconfig.test.json",
     "prepublishOnly": "npm run build"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "@earendil-works/pi-ai": "^0.74.2"
   },

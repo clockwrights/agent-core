@@ -10,6 +10,7 @@
     "build": "npm run build -w @clockwrights/tool-agent-runtime && npm run build -w @clockwrights/agent-loop-core && npm run build -w @clockwrights/agent-loop-orchestration && npm run build -w @clockwrights/document-pipeline && npm run build -w @clockwrights/document-policies && npm run build -w @clockwrights/llm-profiles",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "check:exports": "node scripts/check-exports.mjs",
     "publish:all": "npm publish --workspaces --access public"
   },
   "devDependencies": {

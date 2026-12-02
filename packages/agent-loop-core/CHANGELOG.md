@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- **Node.js 22 or later** (`engines`, previously 20). Node.js 20 reached end of life in April 2026.
+
 ## 0.2.0 — 2026-12-01
 
 ### Breaking changes
