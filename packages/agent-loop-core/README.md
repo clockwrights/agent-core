@@ -17,7 +17,7 @@ The package is domain-neutral. Consumer apps supply the LLM adapter, the domain 
 npm install @clockwrights/agent-loop-core @clockwrights/tool-agent-runtime
 ```
 
-Requires Node.js 20 or later. Dependencies pulled in transitively: `@modelcontextprotocol/client` (the MCP TypeScript SDK v2 client), `typebox` (for tool schemas).
+Requires Node.js 22 or later. Dependencies pulled in transitively: `@modelcontextprotocol/client` (the MCP TypeScript SDK v2 client), `typebox` (for tool schemas).
 
 ## Public surface (at a glance)
 

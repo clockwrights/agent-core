@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- **Node.js 22 or later** is now declared in `engines`.
+
 ## 0.2.0 — 2026-12-01
 
 ### Breaking changes
